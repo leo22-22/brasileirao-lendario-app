@@ -32,7 +32,7 @@ import { teamStrength, aiSquadPlayers, simAiMatch, applyRoundToTable, matchPrng,
 import { REAL_SCORERS_2026, REAL_SCORERS_UPDATED_AT } from '../data/brasileirao-2026-real-scorers.js';
 import { matchOutcomeProbabilities } from '../lib/probability.js';
 import { zoneOf, formOf, remainingByClub, stakesFor, disputes, realBaselinePositions, relegatedOf } from '../lib/insights.js';
-import { rules2026, qualifiedInfo, spotsAtStake } from '../data/brasileirao-2026-qualified.js';
+import { rules2026, qualifiedInfo, spotsAtStake, LIBERTADORES_QUALIFIED_2026 } from '../data/brasileirao-2026-qualified.js';
 import { Icon, Modal, ConfirmInline } from '../ui/index.jsx';
 import { LiveScoreboard, LiveFeed, LiveSeg, LiveButton, LiveSubsCard } from '../components/football/LiveMatchView.jsx';
 import { CLUB_STADIUMS } from '../data/info-content.js';
@@ -42,7 +42,7 @@ import './simulator2026.css';
 import { displayName } from '../lib/displayName.js';
 import { ClubCrest } from '../components/football/ClubCrest.jsx';
 import { StandingsTable } from '../components/football/StandingsTable.jsx';
-import { zoneFor, zoneLegendA, LIBERTADORES_SPOTS } from '../lib/standings.js';
+import { zoneFor, zoneLegendA, LIBERTADORES_SPOTS, ZONE_COLORS } from '../lib/standings.js';
 import { MatchPreviewCard, RoundGames } from '../components/football/MatchPreviewCard.jsx';
 import { SeasonEndSummary } from '../components/football/SeasonEndSummary.jsx';
 
@@ -641,6 +641,9 @@ export function Simulator2026App({ onExit }) {
   const relegatedNow = relegatedOf(table, left);
   const rules = rules2026(relegatedNow);
   const atStake = spotsAtStake(table, relegatedNow);
+  // Classificados por fora que ainda têm a vaga (rebaixado de fato devolve a vaga à tabela).
+  const qualifiedNow = LIBERTADORES_QUALIFIED_2026.filter(q => !relegatedNow.includes(q.id));
+  const hasSpot = (id) => qualifiedNow.some(q => q.id === id);
   const dsp = disputes(table, left, nameOf, rules);
   const pos = (id) => table.findIndex(r => r.id === id) + 1;
   const curGroup = nextMatch ? ROUND_GROUPS.find(g => g.idxs.includes(save.matchIdx)) : ROUND_GROUPS[ROUND_GROUPS.length - 1];
@@ -863,20 +866,16 @@ export function Simulator2026App({ onExit }) {
             highlightIds={[...hl]}
             renderCrest={(id) => <TeamCrest team={teamById[id]} size={18} />}
             renderTeamName={(row) => nameOf(row.id)}
-            renderBadge={(row) => {
-              const q = qualifiedInfo(row.id);
-              return q ? <span className="tb-q" title={`Já classificado à Libertadores (${q.via})`} aria-label={`já classificado à Libertadores, ${q.via}`}><Icon name="check" size={10} /></span> : null;
-            }}
+            zoneColorFor={(row) => (hasSpot(row.id) ? ZONE_COLORS.g4 : null)}
+            rowLabel={(row, p) => { const q = hasSpot(row.id) && qualifiedInfo(row.id); return q ? `${p}º ${nameOf(row.id)}, já classificado à Libertadores (${q.via})` : undefined; }}
             caption={realFinished ? 'Classificação final real do Brasileirão 2026' : `Classificação do Brasileirão 2026 após ${save.matchIdx} jogos simulados`}
             legend={zoneLegendA(rules)}
-            legendNote={(
-              <>
-                <span className="tb-q" aria-hidden="true"><Icon name="check" size={8} /></span>Já classificado à Libertadores por fora
-                {atStake.length > 0 && ` · Se o ${atStake.map(q => nameOf(q.id)).join(' ou o ')} cair, a vaga volta para a tabela e vira G${rules.libSpots + atStake.length}`}
-                {rules.libSpots > LIBERTADORES_SPOTS && ` · ${rules.short}: vaga do rebaixado volta para a tabela`}
-                {nextMatch ? ' · Em destaque: os dois times do próximo jogo' : ''}
-              </>
-            )}
+            legendNote={[
+              qualifiedNow.length > 0 && `Barra verde fora da zona: já classificado à Libertadores (${qualifiedNow.map(q => `${nameOf(q.id)}, ${q.via}`).join('; ')})`,
+              atStake.length > 0 && `Se o ${atStake.map(q => nameOf(q.id)).join(' ou o ')} cair, a vaga volta para a tabela e vira G${rules.libSpots + atStake.length}`,
+              rules.libSpots > LIBERTADORES_SPOTS && `${rules.short}: vaga do rebaixado volta para a tabela`,
+              nextMatch && 'Em destaque: os dois times do próximo jogo',
+            ].filter(Boolean).join(' · ') || null}
           />
         </section>
 

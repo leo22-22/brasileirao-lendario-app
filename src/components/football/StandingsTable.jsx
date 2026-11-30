@@ -33,7 +33,9 @@ function Movement({ move }) {
  * highlightIds: clubes do usuário (linha dourada). selectedId: linha aberta.
  * isPosDanger(row, pos): pinta a posição de vermelho.
  * compact: só # · clube · PJ · SG · Pts.
- * renderBadge(row) → nó depois do nome (ex.: selo de já classificado).
+ * renderBadge(row) → nó depois do nome.
+ * zoneColorFor(row, zone) → cor da barra lateral no lugar da cor da zona
+ *   (ex.: já classificado à Libertadores por fora, mesmo fora do G-7).
  */
 export function StandingsTable({
   rows,
@@ -50,6 +52,7 @@ export function StandingsTable({
   renderTeamName = (row) => row.id,
   renderCrest = null,
   renderBadge = null,
+  zoneColorFor = null,
   rowLabel = null,
   isPosDanger = null,
   highlightRowRef = null,
@@ -118,7 +121,7 @@ export function StandingsTable({
                   key={row.id}
                   ref={isMe && highlightRowRef ? highlightRowRef : undefined}
                   className={`tb-tr${isMe ? ' tb-me' : ''}${selectedId === row.id ? ' tb-open' : ''}`}
-                  style={{ '--zone': zone?.color || 'transparent' }}
+                  style={{ '--zone': (zoneColorFor && zoneColorFor(row, zone)) || zone?.color || 'transparent' }}
                   tabIndex={onRowClick ? 0 : undefined}
                   onClick={onRowClick ? () => activate(row.id) : undefined}
                   onKeyDown={onRowClick ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(row.id); } } : undefined}

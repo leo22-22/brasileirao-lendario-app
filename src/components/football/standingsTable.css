@@ -22,11 +22,6 @@
 .tb-cl b { font-weight: 500; }
 .tb-cl .cf-ell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; min-width: 0; }
 .tb-me .tb-cl b { font-weight: 700; }
-/* Selo de já classificado (ex.: Libertadores por fora do Brasileirão). */
-.tb-q { flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: #1F7A4D; color: #fff; }
-.tb-q svg { width: 10px; height: 10px; }
-.tb-leg .tb-q { width: 12px; height: 12px; margin-right: 6px; vertical-align: -2px; }
-.tb-leg .tb-q svg { width: 8px; height: 8px; }
 .tb-n { font-family: var(--font-mono); font-size: 12.5px; text-align: center; color: var(--ink-2); width: 40px; }
 .tb-pts { font-family: var(--font-serif); font-size: 19px; text-align: center; width: 46px; }
 .tb-c-frm { text-align: right; padding-right: 18px !important; width: 140px; }
