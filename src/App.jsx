@@ -336,6 +336,25 @@ const WEEKLY_TEAMS = [
       { teamId: 'vitoria2026', name: 'Rene', posLabel: 'Atacante', rating: 8.9 },
     ],
   },
+  {
+    // Sofascore, 4-2-2-2 (widget round 31288, season 87678).
+    round: 37,
+    label: '37ª Rodada',
+    sourceLabel: 'Notas Sofascore',
+    players: [
+      { teamId: 'vasco2026', name: 'Leo Jardim', posLabel: 'Goleiro', rating: 8.8 },
+      { teamId: 'internacional2026', name: 'Matheus Bahia', posLabel: 'Lateral-Esquerdo', rating: 8.5 },
+      { teamId: 'bahia2026', name: 'David Duarte', posLabel: 'Zagueiro', rating: 8.3 },
+      { teamId: 'vasco2026', name: 'Gabriel Pereira', posLabel: 'Zagueiro', rating: 8.4 },
+      { teamId: 'coritiba2026', name: 'Tinga', posLabel: 'Lateral-Direito', rating: 8.0 },
+      { teamId: 'saopaulo2026', name: 'Damian Bobadilla', posLabel: 'Volante', rating: 8.5 },
+      { teamId: 'vasco2026', name: 'Alan Lescano', posLabel: 'Volante', rating: 8.3 },
+      { teamId: 'santos2026', name: 'Neymar', posLabel: 'Meia-Esquerda', craque: true, rating: 9.6 },
+      { teamId: 'coritiba2026', name: 'Josue', posLabel: 'Meia-Direita', rating: 9.0 },
+      { teamId: 'cruzeiro2026', name: 'Kaio Jorge', posLabel: 'Atacante', rating: 8.9 },
+      { teamId: 'saopaulo2026', name: 'Jonathan Calleri', posLabel: 'Atacante', rating: 8.4 },
+    ],
+  },
 ];
 const WEEKLY_TEAM_OF_THE_WEEK = WEEKLY_TEAMS[WEEKLY_TEAMS.length - 1];
 
