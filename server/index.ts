@@ -102,7 +102,12 @@ app.use('/api', (req, res) => {
 // Serve o front-end buildado (vite build → dist/ na raiz do repo) e cai no
 // index.html para qualquer rota que não seja da API (SPA client-side routing).
 const distPath = path.join(__dirname, '../../dist');
-app.use(express.static(distPath));
+// `index: false`: sem isso o express.static respondia `/` com o
+// dist/index.html vazio (comportamento padrão de pasta) e a versão
+// pré-renderizada da home (abaixo) NUNCA era servida — a home chegava pro
+// Google sem conteúdo nenhum, que era exatamente o motivo da recusa do
+// AdSense ("telas sem conteúdo" / "conteúdo de baixo valor").
+app.use(express.static(distPath, { index: false }));
 // SEO: scripts/generate-seo.mjs roda depois do `vite build` e escreve uma
 // versão pré-renderizada (title/description/OG/JSON-LD/conteúdo real já no
 // HTML) de cada rota de conteúdo em dist/_prerender/{rota}.html — sem isso,

@@ -224,6 +224,22 @@ function renderHomeBody() {
         <ol>
           ${items}
         </ol>
+        <h2>Modos de jogo</h2>
+        <ul>
+          <li><strong>Brasileirão Lendário.</strong> Pontos corridos com Série A e Série B: 38 rodadas, acesso, rebaixamento e mata-mata de acesso. Com a janela do meio do ano dá pra trocar até dois jogadores, e as temporadas seguidas com o mesmo elenco viram uma dinastia.</li>
+          <li><strong>Copa do Brasil Lendária.</strong> Mata-mata de 32 times, ida e volta, pênaltis e final em jogo único. O jogo guarda o seu recorde pessoal: até onde você já chegou e com qual time.</li>
+          <li><strong>Brasileirão Atual.</strong> Os 20 clubes da Série A 2026 com os elencos reais. Todo dia sai uma missão nova a partir da tabela verdadeira, como tirar um time do Z4 a poucas rodadas do fim.</li>
+          <li><strong>Modo Carreira.</strong> Assuma um dos 40 clubes da Série A e da Série B: orçamento, folha salarial, contratos, mercado de transferências, empréstimos, categoria de base, lesões e uma diretoria que cobra resultado.</li>
+          <li><strong>Simulador do Brasileirão 2026.</strong> Parte da tabela real e simula o restante do campeonato jogo a jogo, com a artilharia real somada aos gols simulados.</li>
+          <li><strong>Supercopa do dia.</strong> Um confronto por dia contra um time lendário, igual para todo mundo, com sequência de dias e ranking do dia. Domingo é dia de chefão.</li>
+          <li><strong>Modo Livre.</strong> Crie o seu torneio: escolha os times de qualquer época, o formato (pontos corridos ou mata-mata) e o nome.</li>
+          <li><strong>Jogar com amigos.</strong> Salas online, partida rápida com quem estiver online (X1, Brasileirão ou Copa) e desafio por link.</li>
+        </ul>
+        <h2>Times lendários</h2>
+        <p>O acervo reúne campeões brasileiros, da Libertadores e da Copa do Brasil de 1959 a 2026, cada um com o elenco da época e o overall de cada jogador. Alguns exemplos:</p>
+        <ul>
+          ${TEAMS.filter(t => t.year !== 2026).slice(0, 12).map(t => `<li><a href="/times/${t.id}">${escapeHtml(t.label)}</a></li>`).join('\n          ')}
+        </ul>
         <p><a href="/times">Veja os ${TEAMS.length} times históricos disponíveis →</a></p>
         <p><a href="/como-jogar">Aprenda a jogar em detalhes →</a></p>
       </article>
