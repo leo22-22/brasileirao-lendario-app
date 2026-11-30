@@ -31,7 +31,8 @@ import { ShareResultButton } from '../components/share/ShareResultButton.jsx';
 import { teamStrength, aiSquadPlayers, simAiMatch, applyRoundToTable, matchPrng, buildLiveMatchEvents, MatchSummaryModal, baseScoreWeight } from '../App.jsx';
 import { REAL_SCORERS_2026, REAL_SCORERS_UPDATED_AT } from '../data/brasileirao-2026-real-scorers.js';
 import { matchOutcomeProbabilities } from '../lib/probability.js';
-import { zoneOf, formOf, remainingByClub, stakesFor, disputes, realBaselinePositions } from '../lib/insights.js';
+import { zoneOf, formOf, remainingByClub, stakesFor, disputes, realBaselinePositions, relegatedOf } from '../lib/insights.js';
+import { rules2026, qualifiedInfo, spotsAtStake } from '../data/brasileirao-2026-qualified.js';
 import { Icon, Modal, ConfirmInline } from '../ui/index.jsx';
 import { LiveScoreboard, LiveFeed, LiveSeg, LiveButton, LiveSubsCard } from '../components/football/LiveMatchView.jsx';
 import { CLUB_STADIUMS } from '../data/info-content.js';
@@ -41,7 +42,7 @@ import './simulator2026.css';
 import { displayName } from '../lib/displayName.js';
 import { ClubCrest } from '../components/football/ClubCrest.jsx';
 import { StandingsTable } from '../components/football/StandingsTable.jsx';
-import { zoneFor, ZONE_LEGEND, LIBERTADORES_SPOTS, LIBERTADORES_SHORT } from '../lib/standings.js';
+import { zoneFor, zoneLegendA, LIBERTADORES_SPOTS } from '../lib/standings.js';
 import { MatchPreviewCard, RoundGames } from '../components/football/MatchPreviewCard.jsx';
 import { SeasonEndSummary } from '../components/football/SeasonEndSummary.jsx';
 
@@ -329,7 +330,13 @@ function LiveMatchScreen({ pending, matchNo, totalMatches, table, upcoming, team
   const partial = useMemo(() => applyRoundToTable(table, [{ homeId: homeTeam.id, awayId: awayTeam.id, homeGoals: score.home, awayGoals: score.away }]), [table, score.home, score.away, homeTeam.id, awayTeam.id]);
   const moves = useMemo(() => table.map(r => ({ id: r.id, b: posOf(table, r.id), a: posOf(partial, r.id) })).filter(m => m.b !== m.a && m.id !== homeTeam.id && m.id !== awayTeam.id), [table, partial, homeTeam.id, awayTeam.id]);
   const finalTable = useMemo(() => applyRoundToTable(table, [result]), [table, result]);
-  const decidedAfter = useMemo(() => disputes(finalTable, seasonLeftAfter, nameOf), [finalTable, seasonLeftAfter, nameOf]);
+  // Regra de vagas (G-7, ou G-8 se um classificado por fora já caiu).
+  const rulesBefore = useMemo(() => {
+    const leftBefore = { ...seasonLeftAfter, [homeTeam.id]: (seasonLeftAfter[homeTeam.id] || 0) + 1, [awayTeam.id]: (seasonLeftAfter[awayTeam.id] || 0) + 1 };
+    return rules2026(relegatedOf(table, leftBefore));
+  }, [table, seasonLeftAfter, homeTeam.id, awayTeam.id]);
+  const rulesAfter = useMemo(() => rules2026(relegatedOf(finalTable, seasonLeftAfter)), [finalTable, seasonLeftAfter]);
+  const decidedAfter = useMemo(() => disputes(finalTable, seasonLeftAfter, nameOf, rulesAfter), [finalTable, seasonLeftAfter, nameOf, rulesAfter]);
 
   const crest = (t, size) => <TeamCrest team={t} size={size} ring />;
   const side = (t) => {
@@ -450,7 +457,7 @@ function LiveMatchScreen({ pending, matchNo, totalMatches, table, upcoming, team
           <section className="lg-card">
             <div className="lg-ch"><h3>O que está em jogo</h3></div>
             {[homeTeam, awayTeam].map(t => (
-              <div key={t.id} className="sl-imp sl-stk"><div><b>{displayName(t.club)}</b><small>{stakesFor(table, result, t.id, nameOf)}</small></div></div>
+              <div key={t.id} className="sl-imp sl-stk"><div><b>{displayName(t.club)}</b><small>{stakesFor(table, result, t.id, nameOf, rulesBefore)}</small></div></div>
             ))}
           </section>
           {status !== 'pre' && (
@@ -629,7 +636,12 @@ export function Simulator2026App({ onExit }) {
 
   const table = save.table;
   const left = remainingByClub(REMAINING_MATCHES, save.matchIdx);
-  const dsp = disputes(table, left, nameOf);
+  // G-7 por padrão; vira G-8 quando um clube já classificado por fora (Grêmio,
+  // finalista da Copa) é rebaixado de fato. Ver data/brasileirao-2026-qualified.js.
+  const relegatedNow = relegatedOf(table, left);
+  const rules = rules2026(relegatedNow);
+  const atStake = spotsAtStake(table, relegatedNow);
+  const dsp = disputes(table, left, nameOf, rules);
   const pos = (id) => table.findIndex(r => r.id === id) + 1;
   const curGroup = nextMatch ? ROUND_GROUPS.find(g => g.idxs.includes(save.matchIdx)) : ROUND_GROUPS[ROUND_GROUPS.length - 1];
   const shownGroup = ROUND_GROUPS.find(g => g.key === viewGroup) || curGroup || { idxs: [], round: TOTAL_ROUNDS };
@@ -652,7 +664,7 @@ export function Simulator2026App({ onExit }) {
     const odds = matchOutcomeProbabilities(h, a);
     const side = (t) => {
       const p = pos(t.id);
-      const z = zoneOf(p);
+      const z = zoneOf(p, table.length, rules);
       return {
         crest: <TeamCrest team={t} size={76} ring />,
         name: displayName(t.club),
@@ -668,7 +680,7 @@ export function Simulator2026App({ onExit }) {
         home={side(h)}
         away={side(a)}
         probs={{ home: odds.homeWin, draw: odds.draw, away: odds.awayWin }}
-        stakes={[h, a].map(t => ({ title: displayName(t.club), text: stakesFor(table, nextMatch, t.id, nameOf) }))}
+        stakes={[h, a].map(t => ({ title: displayName(t.club), text: stakesFor(table, nextMatch, t.id, nameOf, rules) }))}
         actions={(
           <>
             <button type="button" className="sm-b-o" onClick={handleQuickResult}><Icon name="forward" size={16} />Só o resultado</button>
@@ -689,7 +701,7 @@ export function Simulator2026App({ onExit }) {
         championName={nameOf(champ.id)}
         championSub={`Campeão real · ${champ.pts} pts · ${champ.v} vitórias · saldo ${saldo}`}
         facts={[
-          { title: `Libertadores (${LIBERTADORES_SHORT})`, text: table.slice(0, LIBERTADORES_SPOTS).map(r => nameOf(r.id)).join(', ') },
+          { title: `Libertadores (${rules.short})`, text: table.slice(0, rules.libSpots).map(r => nameOf(r.id)).join(', ') },
           { title: 'Rebaixados', text: rel.map(r => nameOf(r.id)).join(', ') },
           ...(topScorer ? [{ title: 'Artilheiro', text: `${playerLabel(topScorer.name)} (${nameOf(topScorer.teamId)}) · ${topScorer.total} gols` }] : []),
           { title: 'E agora?', text: 'O Simulador 2027 chega quando a tabela da nova temporada for divulgada.' },
@@ -708,7 +720,7 @@ export function Simulator2026App({ onExit }) {
                 { label: 'Saldo', value: saldo },
               ],
               highlights: [
-                { label: `Libertadores (${LIBERTADORES_SHORT})`, text: table.slice(0, LIBERTADORES_SPOTS).map(r => nameOf(r.id)).join(', ') },
+                { label: `Libertadores (${rules.short})`, text: table.slice(0, rules.libSpots).map(r => nameOf(r.id)).join(', ') },
                 { label: 'Rebaixados', text: rel.map(r => nameOf(r.id)).join(', ') },
               ],
             }}
@@ -727,7 +739,7 @@ export function Simulator2026App({ onExit }) {
         championName={nameOf(champ.id)}
         championSub={`${champ.pts} pts · ${champ.v} vitórias · saldo ${champ.gp - champ.gc > 0 ? '+' : ''}${champ.gp - champ.gc}`}
         facts={[
-          { title: `Libertadores (${LIBERTADORES_SHORT})`, text: table.slice(0, LIBERTADORES_SPOTS).map(r => nameOf(r.id)).join(', ') },
+          { title: `Libertadores (${rules.short})`, text: table.slice(0, rules.libSpots).map(r => nameOf(r.id)).join(', ') },
           { title: 'Rebaixados', text: rel.map(r => nameOf(r.id)).join(', ') },
           ...(topScorer ? [{ title: 'Artilheiro', text: `${playerLabel(topScorer.name)} (${nameOf(topScorer.teamId)}) · ${topScorer.total} gols` }] : []),
         ]}
@@ -746,7 +758,7 @@ export function Simulator2026App({ onExit }) {
                   { label: 'Saldo', value: `${champ.gp - champ.gc > 0 ? '+' : ''}${champ.gp - champ.gc}` },
                 ],
                 highlights: [
-                  { label: `Libertadores (${LIBERTADORES_SHORT})`, text: table.slice(0, LIBERTADORES_SPOTS).map(r => nameOf(r.id)).join(', ') },
+                  { label: `Libertadores (${rules.short})`, text: table.slice(0, rules.libSpots).map(r => nameOf(r.id)).join(', ') },
                   { label: 'Rebaixados', text: rel.map(r => nameOf(r.id)).join(', ') },
                   ...(topScorer ? [{ label: 'Artilheiro', text: `${playerLabel(topScorer.name)} (${nameOf(topScorer.teamId)}) · ${topScorer.total} gols` }] : []),
                 ],
@@ -825,7 +837,7 @@ export function Simulator2026App({ onExit }) {
                 <small>{dsp.title.text}</small>
               </div>
               <div className="sm-race">
-                <div className="sm-rr"><span><b>{LIBERTADORES_SHORT}</b> · {nameOf(dsp.g4.a)} × {nameOf(dsp.g4.b)}</span><b className="sm-num">{dsp.g4.gap} pt{dsp.g4.gap === 1 ? '' : 's'}</b></div>
+                <div className="sm-rr"><span><b>{rules.short}</b> · {nameOf(dsp.g4.a)} × {nameOf(dsp.g4.b)}</span><b className="sm-num">{dsp.g4.gap} pt{dsp.g4.gap === 1 ? '' : 's'}</b></div>
                 <small>{dsp.g4.text}</small>
               </div>
               <div className="sm-race">
@@ -845,15 +857,26 @@ export function Simulator2026App({ onExit }) {
           <div className="sm-tbl-hd"><h3 id="sm-tbl-h">Classificação</h3><span className="ng-small">{realFinished ? 'tabela final, 38 rodadas' : 'setas: posição em relação à tabela real'}</span></div>
           <StandingsTable
             rows={table}
-            zoneFor={(pos, total) => zoneFor('A', pos, total)}
+            zoneFor={(pos, total) => zoneFor('A', pos, total, { rules })}
             prevPositions={baseline}
             showForm={false}
             highlightIds={[...hl]}
             renderCrest={(id) => <TeamCrest team={teamById[id]} size={18} />}
             renderTeamName={(row) => nameOf(row.id)}
+            renderBadge={(row) => {
+              const q = qualifiedInfo(row.id);
+              return q ? <span className="tb-q" title={`Já classificado à Libertadores (${q.via})`} aria-label={`já classificado à Libertadores, ${q.via}`}><Icon name="check" size={10} /></span> : null;
+            }}
             caption={realFinished ? 'Classificação final real do Brasileirão 2026' : `Classificação do Brasileirão 2026 após ${save.matchIdx} jogos simulados`}
-            legend={ZONE_LEGEND.A}
-            legendNote={nextMatch ? 'Em destaque: os dois times do próximo jogo' : null}
+            legend={zoneLegendA(rules)}
+            legendNote={(
+              <>
+                <span className="tb-q" aria-hidden="true"><Icon name="check" size={8} /></span>Já classificado à Libertadores por fora
+                {atStake.length > 0 && ` · Se o ${atStake.map(q => nameOf(q.id)).join(' ou o ')} cair, a vaga volta para a tabela e vira G${rules.libSpots + atStake.length}`}
+                {rules.libSpots > LIBERTADORES_SPOTS && ` · ${rules.short}: vaga do rebaixado volta para a tabela`}
+                {nextMatch ? ' · Em destaque: os dois times do próximo jogo' : ''}
+              </>
+            )}
           />
         </section>
 

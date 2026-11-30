@@ -2,12 +2,13 @@
 // Tudo puro: recebe a tabela/listas e devolve números e frases. Não simula
 // nada — o placar de cada jogo continua saindo só de prepareMatch
 // (matchPrng + simAiMatch) em Simulator2026App.jsx.
-import { applyResults as applyRoundToTable, zoneFor, LIBERTADORES_SPOTS as G, LIBERTADORES_SHORT as GL } from './standings.js';
+import { applyResults as applyRoundToTable, zoneFor, DEFAULT_SERIE_A_RULES, RELEGATION_SPOTS } from './standings.js';
 
 // Mesmas faixas da Tabela da carreira (getZoneInfo): G-7 (1º–5º Libertadores,
 // 6º–7º pré), 8º–13º Sul-Americana, 17º–20º Z4.
-export function zoneOf(pos, total = 20) {
-  const z = zoneFor('A', pos, total);
+// rules: serieARules(n) — G-7 por padrão, G-8 se abrir vaga.
+export function zoneOf(pos, total = 20, rules = DEFAULT_SERIE_A_RULES) {
+  const z = zoneFor('A', pos, total, { rules });
   if (!z) return null;
   return { key: z.key, label: { g4: 'Libertadores', g6: 'Pré-Liberta', sa: 'Sul-Americana', z4: 'Z4' }[z.key], color: z.color };
 }
@@ -47,7 +48,8 @@ const names = (rows, nameOf) => {
 // "O que está em jogo" para um dos lados do próximo jogo: aplica uma
 // vitória hipotética (1×0) com a mesma applyRoundToTable e compara posições.
 // Se a vitória não muda nada de relevante, olha o risco de uma derrota.
-export function stakesFor(table, match, clubId, nameOf) {
+export function stakesFor(table, match, clubId, nameOf, rules = DEFAULT_SERIE_A_RULES) {
+  const G = rules.libSpots, GL = rules.short;
   const isHome = match.homeId === clubId;
   const win = { homeId: match.homeId, awayId: match.awayId, homeGoals: isHome ? 1 : 0, awayGoals: isHome ? 0 : 1 };
   const loss = { homeId: match.homeId, awayId: match.awayId, homeGoals: isHome ? 0 : 1, awayGoals: isHome ? 1 : 0 };
@@ -81,9 +83,19 @@ export function stakesFor(table, match, clubId, nameOf) {
   return `Se vencer, chega a ${row.pts + 3} pts.`;
 }
 
+// Rebaixados de verdade: pelo menos 16 clubes já fora de alcance. Sem
+// jogos restantes, são simplesmente os 4 últimos (o desempate já ordenou).
+export function relegatedOf(table, left = {}) {
+  const n = table.length;
+  if (!Object.values(left).some(v => v > 0)) return table.slice(n - RELEGATION_SPOTS).map(r => r.id);
+  const maxPts = (r) => r.pts + 3 * (left[r.id] || 0);
+  return table.filter(r => table.filter(o => o.id !== r.id && o.pts > maxPts(r)).length >= n - RELEGATION_SPOTS).map(r => r.id);
+}
+
 // Blocos "Disputas": título, G-7 e Z4 a partir da tabela atual e dos pontos
 // ainda em jogo (3 por jogo restante de cada clube).
-export function disputes(table, left, nameOf) {
+export function disputes(table, left, nameOf, rules = DEFAULT_SERIE_A_RULES) {
+  const G = rules.libSpots, GL = rules.short;
   const maxPts = (r) => r.pts + 3 * (left[r.id] || 0);
   const n = table.length;
   const [leader, second] = table;
@@ -116,8 +128,7 @@ export function disputes(table, left, nameOf) {
       ? `${nameOf(fourth.id)} e ${nameOf(fifth.id)} empatados em ${fourth.pts}. Decide no saldo de vitórias.`
       : `${nameOf(fifth.id)} é o primeiro de fora, a ${fourth.pts - fifth.pts} pt${fourth.pts - fifth.pts === 1 ? '' : 's'} do ${GL}.`,
   };
-  // Rebaixado de verdade: pelo menos 16 clubes já fora de alcance.
-  const relegated = table.filter(r => table.filter(o => o.id !== r.id && o.pts > maxPts(r)).length >= n - 4).map(r => r.id);
+  const relegated = relegatedOf(table, left);
   const safeLine = table[n - 5]; // 16º
   const z4Row = table[n - 4];    // 17º
   const nearZ4 = table.filter(r => Math.abs(r.pts - z4Row.pts) <= 4);

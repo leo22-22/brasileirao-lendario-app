@@ -33,6 +33,7 @@ function Movement({ move }) {
  * highlightIds: clubes do usuário (linha dourada). selectedId: linha aberta.
  * isPosDanger(row, pos): pinta a posição de vermelho.
  * compact: só # · clube · PJ · SG · Pts.
+ * renderBadge(row) → nó depois do nome (ex.: selo de já classificado).
  */
 export function StandingsTable({
   rows,
@@ -48,6 +49,7 @@ export function StandingsTable({
   onRowClick = null,
   renderTeamName = (row) => row.id,
   renderCrest = null,
+  renderBadge = null,
   rowLabel = null,
   isPosDanger = null,
   highlightRowRef = null,
@@ -124,7 +126,7 @@ export function StandingsTable({
                 >
                   <td className="tb-c-pos"><span className="tb-ps" style={isPosDanger && isPosDanger(row, pos) ? { color: 'var(--danger)' } : undefined}>{pos}</span></td>
                   {withMove && <td className="tb-c-mv"><Movement move={move} /></td>}
-                  <th scope="row" className="tb-c-club"><span className="tb-cl">{renderCrest ? renderCrest(row.id) : null}<b className="cf-ell">{renderTeamName(row)}</b></span></th>
+                  <th scope="row" className="tb-c-club"><span className="tb-cl">{renderCrest ? renderCrest(row.id) : null}<b className="cf-ell">{renderTeamName(row)}</b>{renderBadge ? renderBadge(row) : null}</span></th>
                   <td className="tb-n">{row.pj}</td>
                   <td className="tb-n tb-x">{row.v}</td>
                   <td className="tb-n tb-x">{row.e}</td>
