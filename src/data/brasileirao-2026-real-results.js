@@ -21,7 +21,7 @@
 // CBF/Super Placar para a 36.
 // Data do último placar real incluído — aparece no topo do Simulador.
 // Atualize junto com a lista abaixo.
-export const REAL_RESULTS_UPDATED_AT = '27/11';
+export const REAL_RESULTS_UPDATED_AT = '29/11';
 
 export const REAL_RESULTS_2026 = [
   { round: 1, homeId: 'atleticomg2026', homeGoals: 2, awayId: 'palmeiras2026', awayGoals: 2 },
@@ -391,4 +391,14 @@ export const REAL_RESULTS_2026 = [
   { round: 37, homeId: 'chapecoense2026', homeGoals: 3, awayId: 'palmeiras2026', awayGoals: 0, playedAt: 36.5 },
   // 27/11 (informado pelo usuário).
   { round: 37, homeId: 'saopaulo2026', homeGoals: 3, awayId: 'remo2026', awayGoals: 1 },
+  // Resto da rodada 37 (27 a 29/11) — fonte: placarhub/valorfinal, conferido
+  // com as notícias de 30/11.
+  { round: 37, homeId: 'fluminense2026', homeGoals: 0, awayId: 'cruzeiro2026', awayGoals: 1 },
+  { round: 37, homeId: 'botafogo2026', homeGoals: 1, awayId: 'bahia2026', awayGoals: 2 },
+  { round: 37, homeId: 'coritiba2026', homeGoals: 2, awayId: 'flamengo2026', awayGoals: 2 },
+  { round: 37, homeId: 'vitoria2026', homeGoals: 2, awayId: 'santos2026', awayGoals: 3 },
+  { round: 37, homeId: 'corinthians2026', homeGoals: 3, awayId: 'gremio2026', awayGoals: 1 },
+  { round: 37, homeId: 'mirassol2026', homeGoals: 3, awayId: 'athleticopr2026', awayGoals: 0 },
+  { round: 37, homeId: 'internacional2026', homeGoals: 1, awayId: 'bragantino2026', awayGoals: 0 },
+  { round: 37, homeId: 'atleticomg2026', homeGoals: 0, awayId: 'vasco2026', awayGoals: 2 },
 ];
