@@ -3,7 +3,7 @@
 // placares salvos com a MESMA função do motor (engine/standings.js →
 // applyRoundToTable), então os critérios de desempate não mudam. Zonas da
 // Série A (getZoneInfo, com a vaga extra quando o campeão da Copa do
-// Brasil já está no G4) e da Série B (acesso/playoff/rebaixamento) iguais
+// Brasil já está no G-7) e da Série B (acesso/playoff/rebaixamento) iguais
 // às de antes.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TEAMS } from '../../data/teams.js';
@@ -57,7 +57,7 @@ export function CareerTableScreen({ save, onNavigate, onOpenClubInMarket }) {
   const total = table.length;
   const copaChampionId = save.copa?.phase === 'done' ? save.copa.champion : null;
   const copaChampionInG4 = division === 'A' && copaChampionId && view === 'all'
-    ? table.slice(0, 4).some(r => r.id === copaChampionId) : false;
+    ? table.slice(0, 7).some(r => r.id === copaChampionId) : false;
 
   // ── Minha linha fixa no rodapé (mobile) quando sai da área visível ──
   const myRowRef = useRef(null);
@@ -185,7 +185,7 @@ export function CareerTableScreen({ save, onNavigate, onOpenClubInMarket }) {
             caption={`Classificação da Série ${division} após a rodada ${n}${view !== 'all' ? ` (${VIEWS.find(v => v.id === view).label})` : ''}`}
             moreCols={moreCols}
             legend={LEGEND[division]}
-            legendNote={copaChampionInG4 ? 'O campeão da Copa do Brasil está no G4: o 5º também vai à Libertadores.' : null}
+            legendNote={copaChampionInG4 ? 'O campeão da Copa do Brasil está no G-7: o 8º também vai à pré-Libertadores.' : null}
           />
           {myRowHidden && <MyStickyRow />}
         </div>

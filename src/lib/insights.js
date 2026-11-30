@@ -2,14 +2,14 @@
 // Tudo puro: recebe a tabela/listas e devolve números e frases. Não simula
 // nada — o placar de cada jogo continua saindo só de prepareMatch
 // (matchPrng + simAiMatch) em Simulator2026App.jsx.
-import { applyResults as applyRoundToTable, zoneFor } from './standings.js';
+import { applyResults as applyRoundToTable, zoneFor, LIBERTADORES_SPOTS as G, LIBERTADORES_SHORT as GL } from './standings.js';
 
-// Mesmas faixas da Tabela da carreira (getZoneInfo): G4, 5º–6º pré-Libertadores,
-// 7º–12º Sul-Americana, 17º–20º Z4.
+// Mesmas faixas da Tabela da carreira (getZoneInfo): G-7 (1º–5º Libertadores,
+// 6º–7º pré), 8º–13º Sul-Americana, 17º–20º Z4.
 export function zoneOf(pos, total = 20) {
   const z = zoneFor('A', pos, total);
   if (!z) return null;
-  return { key: z.key, label: { g4: 'G4', g6: 'Pré-Liberta', sa: 'Sul-Americana', z4: 'Z4' }[z.key], color: z.color };
+  return { key: z.key, label: { g4: 'Libertadores', g6: 'Pré-Liberta', sa: 'Sul-Americana', z4: 'Z4' }[z.key], color: z.color };
 }
 
 const posOf = (table, id) => table.findIndex(r => r.id === id) + 1;
@@ -64,24 +64,24 @@ export function stakesFor(table, match, clubId, nameOf) {
   }
   if (before > n - 4 && afterWin <= n - 4) return `Se vencer, sai do Z4${passed.length ? ` e passa ${names(passed, nameOf)}` : ''}.`;
   if (before > n - 4) {
-    // Ainda no Z4 mesmo vencendo: a régua é o 16º, não o G4.
+    // Ainda no Z4 mesmo vencendo: a régua é o 16º, não o G-7.
     const gap = table[n - 5].pts - (row.pts + 3);
     return gap > 0 ? `Mesmo vencendo, segue no Z4, a ${gap} pt${gap === 1 ? '' : 's'} do ${nameOf(table[n - 5].id)}.` : 'Se vencer, encosta no 16º e briga para sair do Z4.';
   }
-  if (before > 4 && afterWin <= 4) return `Se vencer, entra no G4${passed.length ? ` e passa ${names(passed, nameOf)}` : ''}.`;
+  if (before > G && afterWin <= G) return `Se vencer, entra no ${GL}${passed.length ? ` e passa ${names(passed, nameOf)}` : ''}.`;
   const afterLossTable = applyRoundToTable(table, [loss]);
   const afterLoss = posOf(afterLossTable, clubId);
   if (before <= n - 4 && afterLoss > n - 4) return 'Uma derrota pode deixá-lo no Z4.';
-  if (before <= 4 && afterLoss > 4) return 'Uma derrota pode tirá-lo do G4.';
+  if (before <= G && afterLoss > G) return `Uma derrota pode tirá-lo do ${GL}.`;
   if (passed.length) return `Se vencer, chega a ${row.pts + 3} pts e passa ${names(passed, nameOf)}.`;
-  if (before > 4) {
-    const gap = table[3].pts - (row.pts + 3);
-    if (gap > 0 && gap <= 6) return `Se vencer, fica a ${gap} pt${gap === 1 ? '' : 's'} do G4.`;
+  if (before > G) {
+    const gap = table[G - 1].pts - (row.pts + 3);
+    if (gap > 0 && gap <= 6) return `Se vencer, fica a ${gap} pt${gap === 1 ? '' : 's'} do ${GL}.`;
   }
   return `Se vencer, chega a ${row.pts + 3} pts.`;
 }
 
-// Blocos "Disputas": título, G4 e Z4 a partir da tabela atual e dos pontos
+// Blocos "Disputas": título, G-7 e Z4 a partir da tabela atual e dos pontos
 // ainda em jogo (3 por jogo restante de cada clube).
 export function disputes(table, left, nameOf) {
   const maxPts = (r) => r.pts + 3 * (left[r.id] || 0);
@@ -108,12 +108,13 @@ export function disputes(table, left, nameOf) {
         ? `${nameOf(second.id)} ainda alcança. Com ${need} dos ${leaderLeft} pontos o ${nameOf(leader.id)} é campeão sem depender de ninguém.`
         : `O ${nameOf(leader.id)} depende de tropeços: mesmo vencendo tudo, alguém pode chegar a ${bestOther} pts.`,
   };
-  const fourth = table[3], fifth = table[4];
+  // Última vaga do G-7 (7º) contra o primeiro de fora (8º).
+  const fourth = table[G - 1], fifth = table[G];
   const g4 = {
     a: fourth.id, b: fifth.id, gap: fourth.pts - fifth.pts,
     text: fourth.pts === fifth.pts
       ? `${nameOf(fourth.id)} e ${nameOf(fifth.id)} empatados em ${fourth.pts}. Decide no saldo de vitórias.`
-      : `${nameOf(fifth.id)} é o primeiro de fora, a ${fourth.pts - fifth.pts} pt${fourth.pts - fifth.pts === 1 ? '' : 's'} do G4.`,
+      : `${nameOf(fifth.id)} é o primeiro de fora, a ${fourth.pts - fifth.pts} pt${fourth.pts - fifth.pts === 1 ? '' : 's'} do ${GL}.`,
   };
   // Rebaixado de verdade: pelo menos 16 clubes já fora de alcance.
   const relegated = table.filter(r => table.filter(o => o.id !== r.id && o.pts > maxPts(r)).length >= n - 4).map(r => r.id);

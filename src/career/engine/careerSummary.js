@@ -14,7 +14,7 @@ import { PHASE_SHORT } from './copaView.js';
 import { listCareerSaves } from '../state/careerStorage.js';
 import { displayName } from '../../lib/displayName.js';
 
-// Posição + zona (mesmas faixas da Tabela: G4/G6/Sul-Americana/Z4 na A;
+// Posição + zona (mesmas faixas da Tabela: G-7/Sul-Americana/Z4 na A;
 // acesso/rebaixamento na B). tone: 'ok' | 'bad' | null
 function zoneOf(division, pos, n, round) {
   if (round === 0) return { tone: null, label: 'Pré-temporada', short: `Série ${division}` };
@@ -25,11 +25,11 @@ function zoneOf(division, pos, n, round) {
     return { tone: null, label: `${pos}º lugar`, short: `Série B · ${pos}º` };
   }
   const zz = zoneFor('A', pos, n);
-  const z = zz ? { label: zz.short } : null;
+  const z = zz ? { label: zz.key } : null;
   const short = `Série A · ${pos}º`;
-  if (z?.label === 'G4') return { tone: 'ok', label: `${pos}º · Libertadores`, short };
-  if (z?.label === 'G6') return { tone: 'ok', label: `${pos}º · Pré-Libertadores`, short };
-  if (z?.label === 'SA') return { tone: null, label: `${pos}º · Sul-Americana`, short };
+  if (z?.label === 'g4') return { tone: 'ok', label: `${pos}º · Libertadores`, short };
+  if (z?.label === 'g6') return { tone: 'ok', label: `${pos}º · Pré-Libertadores`, short };
+  if (z?.label === 'sa') return { tone: null, label: `${pos}º · Sul-Americana`, short };
   if (z) return { tone: 'bad', label: `${pos}º · Zona de rebaixamento`, short };
   return { tone: null, label: `${pos}º lugar`, short };
 }

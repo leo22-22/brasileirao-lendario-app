@@ -41,7 +41,7 @@ import './simulator2026.css';
 import { displayName } from '../lib/displayName.js';
 import { ClubCrest } from '../components/football/ClubCrest.jsx';
 import { StandingsTable } from '../components/football/StandingsTable.jsx';
-import { zoneFor, ZONE_LEGEND } from '../lib/standings.js';
+import { zoneFor, ZONE_LEGEND, LIBERTADORES_SPOTS, LIBERTADORES_SHORT } from '../lib/standings.js';
 import { MatchPreviewCard, RoundGames } from '../components/football/MatchPreviewCard.jsx';
 import { SeasonEndSummary } from '../components/football/SeasonEndSummary.jsx';
 
@@ -689,7 +689,7 @@ export function Simulator2026App({ onExit }) {
         championName={nameOf(champ.id)}
         championSub={`Campeão real · ${champ.pts} pts · ${champ.v} vitórias · saldo ${saldo}`}
         facts={[
-          { title: 'Libertadores (G4)', text: table.slice(0, 4).map(r => nameOf(r.id)).join(', ') },
+          { title: `Libertadores (${LIBERTADORES_SHORT})`, text: table.slice(0, LIBERTADORES_SPOTS).map(r => nameOf(r.id)).join(', ') },
           { title: 'Rebaixados', text: rel.map(r => nameOf(r.id)).join(', ') },
           ...(topScorer ? [{ title: 'Artilheiro', text: `${playerLabel(topScorer.name)} (${nameOf(topScorer.teamId)}) · ${topScorer.total} gols` }] : []),
           { title: 'E agora?', text: 'O Simulador 2027 chega quando a tabela da nova temporada for divulgada.' },
@@ -708,7 +708,7 @@ export function Simulator2026App({ onExit }) {
                 { label: 'Saldo', value: saldo },
               ],
               highlights: [
-                { label: 'Libertadores (G4)', text: table.slice(0, 4).map(r => nameOf(r.id)).join(', ') },
+                { label: `Libertadores (${LIBERTADORES_SHORT})`, text: table.slice(0, LIBERTADORES_SPOTS).map(r => nameOf(r.id)).join(', ') },
                 { label: 'Rebaixados', text: rel.map(r => nameOf(r.id)).join(', ') },
               ],
             }}
@@ -727,7 +727,7 @@ export function Simulator2026App({ onExit }) {
         championName={nameOf(champ.id)}
         championSub={`${champ.pts} pts · ${champ.v} vitórias · saldo ${champ.gp - champ.gc > 0 ? '+' : ''}${champ.gp - champ.gc}`}
         facts={[
-          { title: 'Libertadores (G4)', text: table.slice(0, 4).map(r => nameOf(r.id)).join(', ') },
+          { title: `Libertadores (${LIBERTADORES_SHORT})`, text: table.slice(0, LIBERTADORES_SPOTS).map(r => nameOf(r.id)).join(', ') },
           { title: 'Rebaixados', text: rel.map(r => nameOf(r.id)).join(', ') },
           ...(topScorer ? [{ title: 'Artilheiro', text: `${playerLabel(topScorer.name)} (${nameOf(topScorer.teamId)}) · ${topScorer.total} gols` }] : []),
         ]}
@@ -746,7 +746,7 @@ export function Simulator2026App({ onExit }) {
                   { label: 'Saldo', value: `${champ.gp - champ.gc > 0 ? '+' : ''}${champ.gp - champ.gc}` },
                 ],
                 highlights: [
-                  { label: 'Libertadores (G4)', text: table.slice(0, 4).map(r => nameOf(r.id)).join(', ') },
+                  { label: `Libertadores (${LIBERTADORES_SHORT})`, text: table.slice(0, LIBERTADORES_SPOTS).map(r => nameOf(r.id)).join(', ') },
                   { label: 'Rebaixados', text: rel.map(r => nameOf(r.id)).join(', ') },
                   ...(topScorer ? [{ label: 'Artilheiro', text: `${playerLabel(topScorer.name)} (${nameOf(topScorer.teamId)}) · ${topScorer.total} gols` }] : []),
                 ],
@@ -825,7 +825,7 @@ export function Simulator2026App({ onExit }) {
                 <small>{dsp.title.text}</small>
               </div>
               <div className="sm-race">
-                <div className="sm-rr"><span><b>G4</b> · {nameOf(dsp.g4.a)} × {nameOf(dsp.g4.b)}</span><b className="sm-num">{dsp.g4.gap} pt{dsp.g4.gap === 1 ? '' : 's'}</b></div>
+                <div className="sm-rr"><span><b>{LIBERTADORES_SHORT}</b> · {nameOf(dsp.g4.a)} × {nameOf(dsp.g4.b)}</span><b className="sm-num">{dsp.g4.gap} pt{dsp.g4.gap === 1 ? '' : 's'}</b></div>
                 <small>{dsp.g4.text}</small>
               </div>
               <div className="sm-race">

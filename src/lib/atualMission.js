@@ -8,7 +8,7 @@
 // Módulo puro (sem React, sem App.jsx) pra poder testar em Node.
 
 import { REAL_RESULTS_2026 } from '../data/brasileirao-2026-real-results.js';
-import { applyResults } from './standings.js';
+import { applyResults, LIBERTADORES_SPOTS as G } from './standings.js';
 
 export const ATUAL_MISSION_POINTS = 500;
 export const ATUAL_SERIE_A_IDS = ['fluminense2026', 'gremio2026', 'botafogo2026', 'cruzeiro2026', 'saopaulo2026', 'flamengo2026', 'corinthians2026', 'bahia2026', 'mirassol2026', 'vasco2026', 'atleticomg2026', 'palmeiras2026', 'internacional2026', 'athleticopr2026', 'coritiba2026', 'bragantino2026', 'vitoria2026', 'remo2026', 'chapecoense2026', 'santos2026'];
@@ -20,7 +20,8 @@ const TOTAL_ROUNDS = 38;
 
 export const MISSION_TYPES = {
   z4: { target: 16, verb: 'Tirar do Z4', goal: 'terminar fora da zona de rebaixamento (16º ou melhor)' },
-  g4: { target: 4, verb: 'Levar ao G4', goal: 'terminar entre os 4 primeiros' },
+  // chave 'g4' mantida (missões salvas); a meta hoje é o G-7.
+  g4: { target: G, verb: `Levar ao G${G}`, goal: `terminar entre os ${G} primeiros` },
   titulo: { target: 1, verb: 'Ser campeão', goal: 'terminar em 1º lugar' },
 };
 
@@ -65,10 +66,10 @@ function candidatesFor(table, remaining) {
     if (pos >= 17) {
       const gap = ptsAt(16) - row.pts;
       if (gap <= Math.max(3, Math.round(remaining * 1.2))) out.push({ type: 'z4', teamId: row.id, startPos: pos, gap });
-    } else if (pos >= 5 && pos <= 9) {
-      const gap = ptsAt(4) - row.pts;
+    } else if (pos >= G + 1 && pos <= G + 5) {
+      const gap = ptsAt(G) - row.pts;
       if (gap <= Math.max(3, Math.round(remaining * 0.9))) out.push({ type: 'g4', teamId: row.id, startPos: pos, gap });
-    } else if (pos >= 2 && pos <= 4) {
+    } else if (pos >= 2 && pos <= G) {
       const gap = ptsAt(1) - row.pts;
       if (gap <= Math.max(3, Math.round(remaining * 0.8))) out.push({ type: 'titulo', teamId: row.id, startPos: pos, gap });
     }
@@ -83,7 +84,7 @@ function candidatesFor(table, remaining) {
 export function getAtualMission(now = new Date()) {
   const dateKey = missionDateKey(now);
   const prng = makePrng(hashSeed(`atual-mission-${dateKey}`));
-  // Z4 aparece mais (é o exemplo-base do modo); G4 e título se alternam.
+  // Z4 aparece mais (é o exemplo-base do modo); G-7 e título se alternam.
   const typeOrder = prng() < 0.5 ? ['z4', 'g4', 'titulo'] : prng() < 0.5 ? ['g4', 'z4', 'titulo'] : ['titulo', 'z4', 'g4'];
   for (let attempt = 0; attempt < 24; attempt++) {
     const startRound = START_MIN + Math.floor(prng() * (START_MAX - START_MIN + 1));

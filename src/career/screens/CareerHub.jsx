@@ -250,7 +250,7 @@ export function CareerHub({ save, onNavigate, onAdvanceDay, onSimulateSeason, on
               <span className="ch-tag ch-t-mute">Série {divisionKey}</span>
               {division.round > 0 && (
                 <span className={`ch-tag ${inZ4 ? 'ch-t-danger' : myPos <= (divisionKey === 'A' ? 6 : 2) ? 'ch-t-success' : 'ch-t-mute'}`}>
-                  {myPos}º{inZ4 ? ' · Zona de rebaixamento' : divisionKey === 'A' && myPos <= 4 ? ' · G4' : divisionKey === 'B' && myPos <= 2 ? ' · Acesso direto' : ''}
+                  {myPos}º{inZ4 ? ' · Zona de rebaixamento' : divisionKey === 'A' && myPos <= 7 ? ' · G7' : divisionKey === 'B' && myPos <= 2 ? ' · Acesso direto' : ''}
                 </span>
               )}
               <span className={`ch-tag ${windowInfo.open ? 'ch-t-success' : 'ch-t-mute'}`}>{windowInfo.text}</span>

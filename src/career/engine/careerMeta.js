@@ -44,7 +44,7 @@ export function boardGoal(save) {
   const { key } = myDivision(save);
   const tier = careerClubTier(save.myClubId);
   if (key === 'A') {
-    if (tier === 'elite') return { text: 'Terminar entre os 6 primeiros', short: 'G6', target: 6 };
+    if (tier === 'elite') return { text: 'Terminar no G-7 (Libertadores)', short: 'G7', target: 7 };
     if (tier === 'grande') return { text: 'Terminar entre os 10 primeiros', short: 'top 10', target: 10 };
     if (tier === 'medio') return { text: 'Escapar com folga (top 14)', short: 'top 14', target: 14 };
     return { text: 'Não ser rebaixado', short: 'fora do Z4', target: 16 };

@@ -1,6 +1,6 @@
 // Resumo de fim de temporada / torneio — ÚNICA versão (referência: card de
 // encerramento do Simulador 2026): campeão em destaque, situação do meu
-// time, zonas (G4, rebaixados, acesso), artilheiro, números e ações.
+// time, zonas (G-7, rebaixados, acesso), artilheiro, números e ações.
 // Só apresentação: cada modo passa os textos e listas já calculados.
 import './seasonEnd.css';
 
@@ -8,7 +8,7 @@ import './seasonEnd.css';
  * eyebrow: texto do topo. title: resultado do meu time ("Campeão!", "10º lugar").
  * crest: escudo do campeão. championLabel / championName / championSub: bloco do campeão.
  * mine: true quando o campeão é o meu time (card dourado).
- * facts: [{ title, text }] (situação, G4, rebaixados, artilheiro…).
+ * facts: [{ title, text }] (situação, G-7, rebaixados, artilheiro…).
  * stats: [{ label, value }]. actions: nó. children: conteúdo extra (ex.: hino).
  */
 export function SeasonEndSummary({ eyebrow, title, crest, championLabel = 'Campeão', championName, championSub, mine = false, facts = [], stats = [], actions, children, id = 'se-title' }) {

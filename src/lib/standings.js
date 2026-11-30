@@ -45,15 +45,22 @@ export function positionsOf(table) {
 }
 
 // ── Zonas ──────────────────────────────────────────────────────────────
-// Série A: G4 Libertadores, 5º–6º pré-Libertadores, 7º–12º Sul-Americana,
-// 4 últimos rebaixados. Série B: 1º–2º sobem direto, 3º–6º mata-mata de
-// acesso; ninguém cai da Série B (resolveDivisionEnd). Cores = paleta da
-// Tabela da carreira (decisão de 2026-11-13).
+// Série A (regra de 2026, "G-7"): 1º–5º Libertadores fase de grupos,
+// 6º–7º pré-Libertadores, 8º–13º Sul-Americana, 4 últimos rebaixados.
+// Série B: 1º–2º sobem direto, 3º–6º mata-mata de acesso; ninguém cai da
+// Série B (resolveDivisionEnd). Cores = paleta da Tabela da carreira
+// (decisão de 2026-11-13). As chaves 'g4'/'g6' ficaram com o nome antigo,
+// mas hoje valem "fase de grupos"/"pré" — o tamanho real vem das constantes.
 export const ZONE_COLORS = { g4: '#1F7A4D', g6: '#6FB28E', sa: '#4E86C2', z4: '#B23B3B', up: '#1F7A4D', po: '#B7791F' };
 export const RELEGATION_SPOTS = 4;
+export const LIBERTADORES_GROUP_SPOTS = 5; // 1º–5º
+export const LIBERTADORES_SPOTS = 7;       // G-7 (6º–7º pré-Libertadores)
+export const SULAMERICANA_LAST = 13;       // 8º–13º
+export const LIBERTADORES_SHORT = `G${LIBERTADORES_SPOTS}`;
 
 /**
- * division: 'A' | 'B'. opts.copaChampionInG4: o 5º também vai à Libertadores.
+ * division: 'A' | 'B'. opts.copaChampionInG4: o campeão da Copa já está no
+ * G-7, então a vaga dele desce e o 8º também vai à pré-Libertadores.
  * Devolve { key, color, label, short, title } ou null.
  */
 export function zoneFor(division, pos, total, opts = {}) {
@@ -62,15 +69,16 @@ export function zoneFor(division, pos, total, opts = {}) {
     if (pos <= 6) return { key: 'po', color: ZONE_COLORS.po, label: 'Mata-mata de acesso', short: 'Playoff', title: 'Mata-mata de acesso' };
     return null;
   }
-  if (pos <= 4 || (opts.copaChampionInG4 && pos === 5)) return { key: 'g4', color: ZONE_COLORS.g4, label: 'Libertadores · fase de grupos', short: 'G4', title: 'Libertadores - Fase de Grupos' };
-  if (pos <= 6) return { key: 'g6', color: ZONE_COLORS.g6, label: 'Pré-Libertadores', short: 'G6', title: 'Libertadores - Pré' };
-  if (pos <= 12) return { key: 'sa', color: ZONE_COLORS.sa, label: 'Sul-Americana', short: 'SA', title: 'Sul-Americana' };
+  const libLast = LIBERTADORES_SPOTS + (opts.copaChampionInG4 ? 1 : 0);
+  if (pos <= LIBERTADORES_GROUP_SPOTS) return { key: 'g4', color: ZONE_COLORS.g4, label: 'Libertadores · fase de grupos', short: 'Liberta', title: 'Libertadores - Fase de Grupos' };
+  if (pos <= libLast) return { key: 'g6', color: ZONE_COLORS.g6, label: 'Pré-Libertadores', short: 'Pré-Liberta', title: 'Libertadores - Pré' };
+  if (pos <= SULAMERICANA_LAST + (opts.copaChampionInG4 ? 1 : 0)) return { key: 'sa', color: ZONE_COLORS.sa, label: 'Sul-Americana', short: 'SA', title: 'Sul-Americana' };
   if (pos > total - RELEGATION_SPOTS) return { key: 'z4', color: ZONE_COLORS.z4, label: 'Zona de rebaixamento', short: 'Z4', title: 'Rebaixamento' };
   return null;
 }
 
 export const ZONE_LEGEND = {
-  A: [[ZONE_COLORS.g4, 'G4 · Libertadores'], [ZONE_COLORS.g6, '5º–6º · Pré-Libertadores'], [ZONE_COLORS.sa, '7º–12º · Sul-Americana'], [ZONE_COLORS.z4, 'Z4 · Rebaixamento']],
+  A: [[ZONE_COLORS.g4, `1º–${LIBERTADORES_GROUP_SPOTS}º · Libertadores`], [ZONE_COLORS.g6, `${LIBERTADORES_GROUP_SPOTS + 1}º–${LIBERTADORES_SPOTS}º · Pré-Libertadores`], [ZONE_COLORS.sa, `${LIBERTADORES_SPOTS + 1}º–${SULAMERICANA_LAST}º · Sul-Americana`], [ZONE_COLORS.z4, 'Z4 · Rebaixamento']],
   B: [[ZONE_COLORS.up, '1º–2º · Acesso direto'], [ZONE_COLORS.po, '3º–6º · Mata-mata de acesso']],
 };
 

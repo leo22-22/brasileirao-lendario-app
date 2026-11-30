@@ -14,7 +14,7 @@ import { CareerApp } from './career/CareerApp.jsx';
 import { INFO_TABS, INFO_ROUTES, CLUB_STADIUMS } from './data/info-content.js';
 import { hexToRgba, ovrColor, posOrderIndex, parseTeamLabel } from './lib/format.js';
 import { HOME_ADVANTAGE, RIVALRY_BOOST, isRivalryMatch, poissonPmf, matchOutcomeProbabilities } from './lib/probability.js';
-import { applyResults, revertResults, positionsOf, zoneFor as standingsZoneFor, compactRows, sortStandings, ZONE_LEGEND } from './lib/standings.js';
+import { applyResults, revertResults, positionsOf, zoneFor as standingsZoneFor, compactRows, sortStandings, ZONE_LEGEND, LIBERTADORES_SPOTS, LIBERTADORES_SHORT } from './lib/standings.js';
 import { StandingsTable } from './components/football/StandingsTable.jsx';
 import { PlayerList } from './components/football/PlayerList.jsx';
 import { LeaderboardGrid } from './components/football/LeaderboardCard.jsx';
@@ -8336,7 +8336,7 @@ function AtualMissionModal({ mission, alreadyPlayed, myTeamColor, onStart, onClo
   const name = atualTeamName(mission.teamId);
   const table = useMemo(() => realTableBefore(mission.startRound), [mission.startRound]);
   const gapText = mission.gap > 0 ? `${mission.gap} ponto${mission.gap === 1 ? '' : 's'} atrás` : mission.gap === 0 ? 'empatado em pontos' : `${-mission.gap} à frente, mas atrás no desempate`;
-  const refLabel = mission.type === 'titulo' ? 'do líder' : mission.type === 'g4' ? 'do 4º colocado' : 'do 16º colocado';
+  const refLabel = mission.type === 'titulo' ? 'do líder' : mission.type === 'g4' ? `do ${LIBERTADORES_SPOTS}º colocado` : 'do 16º colocado';
   return (
     <Layer onClose={onClose}>
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'var(--overlay)', zIndex: 'var(--z-modal)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
@@ -11730,6 +11730,12 @@ function RankingPage({ onBack, myUsername, myTeamColor }) {
 // novidades relevante pro jogador (não precisa registrar todo commit interno).
 const WHATS_NEW = [
   {
+    id: '2026-11-g7',
+    date: 'Novembro de 2026',
+    title: 'Tabela no G-7 e Seleção da 37ª rodada',
+    desc: 'O Brasileirão agora é G-7, como na temporada real: do 1º ao 5º vão à fase de grupos da Libertadores, 6º e 7º à pré-Libertadores e do 8º ao 13º à Sul-Americana. Vale para a tabela do Simulador 2026, do Brasileirão Lendário e do Modo Carreira, para a disputa por vaga e para a missão do dia. A Seleção da Rodada foi atualizada com a 37ª rodada, com Neymar de craque.',
+  },
+  {
     id: '2026-11-ranking-online',
     date: 'Novembro de 2026',
     title: 'Ranking online e histórico de partidas com amigos',
@@ -14073,10 +14079,10 @@ function Results({ leagueTable, myTeamId, myTeamColor, myTeamBadge, myTeamLogo, 
         ]}
         facts={[
           ...(gameMode === 'serieab' && divisionMove ? [{ title: divisionMove === 'promoted' ? 'Acesso!' : divisionMove === 'relegated' ? 'Rebaixado' : 'Situação', text: divisionText }] : []),
-          // Zonas (G4, rebaixados, acesso) só existem na liga de 20 — torneio
+          // Zonas (G-7, rebaixados, acesso) só existem na liga de 20 — torneio
           // do Modo Livre e duelo têm menos times.
           ...(leagueTable.length < 20 ? [] : (gameMode === 'serieab' ? myDivision : 'A') === 'A' ? [
-            { title: 'Libertadores (G4)', text: leagueTable.slice(0, 4).map(r => (r.id === myTeamId ? r.label : parseTeamLabel(r.label).baseName)).join(', ') },
+            { title: `Libertadores (${LIBERTADORES_SHORT})`, text: leagueTable.slice(0, LIBERTADORES_SPOTS).map(r => (r.id === myTeamId ? r.label : parseTeamLabel(r.label).baseName)).join(', ') },
             { title: 'Rebaixados', text: leagueTable.slice(-4).map(r => (r.id === myTeamId ? r.label : parseTeamLabel(r.label).baseName)).join(', ') },
           ] : [
             { title: 'Acesso direto', text: leagueTable.slice(0, 2).map(r => (r.id === myTeamId ? r.label : parseTeamLabel(r.label).baseName)).join(', ') },
