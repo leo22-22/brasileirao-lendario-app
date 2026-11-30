@@ -491,6 +491,52 @@ router.post('/atual-mission-result', async (req, res) => {
   }
 });
 
+// Multiplayer (Fase 9): registra o resultado de uma partida online (sala,
+// partida rápida ou duelo) uma vez por conta (`matchKey` = seed da sala,
+// igual pra todos os peers). Duelo soma no placar V/E/D; ligas e Copa só
+// entram no histórico (o título já conta em multiplayer_wins via
+// season-result).
+const MP_MODES = new Set(['duelo', 'serieab', 'brasileirao', 'copa', 'atual2026']);
+const MP_OUTCOMES = new Set(['win', 'draw', 'loss', 'title', 'place']);
+async function mpHistory(userId: number) {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    'SELECT game_mode, outcome, position, opponent, score, created_at FROM multiplayer_matches WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 10',
+    [userId],
+  );
+  return rows.map(r => ({ gameMode: r.game_mode, outcome: r.outcome, position: r.position, opponent: r.opponent, score: r.score, at: r.created_at }));
+}
+router.post('/multiplayer-result', async (req, res) => {
+  try {
+    const userId = req.userId!;
+    const current = await getUserOr404(userId, res);
+    if (!current) return;
+    const matchKey = typeof req.body?.matchKey === 'string' ? req.body.matchKey.slice(0, 64) : '';
+    const gameMode = String(req.body?.gameMode || '');
+    const outcome = String(req.body?.outcome || '');
+    const position = Number.isInteger(req.body?.position) && req.body.position >= 1 && req.body.position <= 40 ? req.body.position : null;
+    const opponent = typeof req.body?.opponent === 'string' ? req.body.opponent.trim().slice(0, 40) || null : null;
+    const score = typeof req.body?.score === 'string' && /^\d{1,2} x \d{1,2}$/.test(req.body.score) ? req.body.score : null;
+    if (!matchKey || !MP_MODES.has(gameMode) || !MP_OUTCOMES.has(outcome)) return res.status(400).json({ error: 'Resultado inválido.' });
+    const [ins] = await pool.query<ResultSetHeader>(
+      'INSERT IGNORE INTO multiplayer_matches (user_id, match_key, game_mode, outcome, position, opponent, score) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [userId, matchKey, gameMode, outcome, position, opponent, score],
+    );
+    if (ins.affectedRows > 0) {
+      const col = gameMode === 'duelo' ? ({ win: 'mp_duel_wins', draw: 'mp_duel_draws', loss: 'mp_duel_losses' } as Record<string, string>)[outcome] : null;
+      await pool.query(`UPDATE users SET mp_games = mp_games + 1${col ? `, ${col} = ${col} + 1` : ''} WHERE id = ?`, [userId]);
+    }
+    const [rows] = await pool.query<(UserRow & RowDataPacket)[]>('SELECT * FROM users WHERE id = ?', [userId]);
+    return res.json({ user: toPublicUser(rows[0]), counted: ins.affectedRows > 0, history: await mpHistory(userId) });
+  } catch (err) {
+    console.error('[multiplayer-result]', err);
+    return res.status(500).json({ error: 'Erro interno ao registrar a partida.' });
+  }
+});
+router.get('/multiplayer-history', async (req, res) => {
+  try { return res.json({ history: await mpHistory(req.userId!) }); }
+  catch (err) { console.error('[multiplayer-history]', err); return res.status(500).json({ error: 'Erro interno.' }); }
+});
+
 // Copa do Brasil Lendária: registra a campanha que acabou e devolve o
 // recorde + as últimas campanhas. `campaignKey` (gerado no cliente a partir
 // da campanha) evita contar a mesma Copa duas vezes ao reabrir a tela.

@@ -189,6 +189,34 @@ router.get('/me', requireAuth, async (req, res) => {
 // Ranking da Supercopa de um dia: quem jogou a Supercopa daquela data, por
 // resultado (vitória > empate > derrota), depois saldo, gols pró e quem
 // terminou primeiro. Público, igual ao ranking geral.
+// Ranking online (Fase 9): `mode=duelo` ordena por vitórias em duelos 1x1
+// (desempate: menos derrotas); `mode=titulos` por títulos em salas online.
+router.get('/online', async (req, res) => {
+  try {
+    const mode = req.query.mode === 'titulos' ? 'titulos' : 'duelo';
+    const order = mode === 'duelo'
+      ? 'u.mp_duel_wins DESC, u.mp_duel_losses ASC, u.mp_duel_draws DESC, u.id ASC'
+      : 'u.multiplayer_wins DESC, u.mp_games DESC, u.id ASC';
+    const where = mode === 'duelo' ? '(u.mp_duel_wins + u.mp_duel_draws + u.mp_duel_losses) > 0' : 'u.multiplayer_wins > 0';
+    const [rows] = await pool.query<RowDataPacket[]>(
+      `SELECT u.username, IF(u.team_logo LIKE 'data:%', NULL, u.team_logo) AS team_logo, u.team_name,
+              u.mp_duel_wins, u.mp_duel_draws, u.mp_duel_losses, u.multiplayer_wins, u.mp_games
+       FROM users u WHERE ${where} ORDER BY ${order} LIMIT 50`,
+    );
+    return res.json({
+      mode,
+      rows: rows.map((r, i) => ({
+        position: i + 1, username: r.username, teamLogo: r.team_logo, teamName: r.team_name,
+        wins: Number(r.mp_duel_wins || 0), draws: Number(r.mp_duel_draws || 0), losses: Number(r.mp_duel_losses || 0),
+        titles: Number(r.multiplayer_wins || 0), games: Number(r.mp_games || 0),
+      })),
+    });
+  } catch (err) {
+    console.error('[leaderboard/online]', err);
+    return res.status(500).json({ error: 'Erro interno.' });
+  }
+});
+
 router.get('/supercopa', async (req, res) => {
   try {
     const date = typeof req.query.date === 'string' ? req.query.date.slice(0, 10) : '';

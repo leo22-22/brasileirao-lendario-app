@@ -76,6 +76,17 @@ export function submitDailyChallengeResult({ dateKey, result, goalsFor, goalsAga
 }
 
 // Ranking da Supercopa de um dia (público).
+// Multiplayer (Fase 9): resultado de partida online, histórico e ranking.
+export function submitMultiplayerResult({ matchKey, gameMode, outcome, position, opponent, score }) {
+  return request('/me/multiplayer-result', { method: 'POST', body: { matchKey, gameMode, outcome, position, opponent, score }, auth: true });
+}
+export function fetchMultiplayerHistory() {
+  return request('/me/multiplayer-history', { auth: true });
+}
+export function fetchOnlineLeaderboard(mode = 'duelo') {
+  return request(`/leaderboard/online?${new URLSearchParams({ mode })}`);
+}
+
 export function fetchSupercopaLeaderboard(date) {
   return request(`/leaderboard/supercopa?${new URLSearchParams({ date }).toString()}`);
 }

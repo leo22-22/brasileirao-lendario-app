@@ -5042,8 +5042,21 @@ export default function App() {
       });
     }
 
-    // Desafio por link e duelo 1x1 são amistosos: não valem ranking,
-    // título nem conquista.
+    // Duelo 1x1 (Fase 9): entra no placar V/E/D online e no histórico.
+    if (isDuel && currentUser && roomSnap?.seed != null) {
+      const finalTable = tableOverride || leagueTable;
+      const out = duelOutcome(finalTable, leagueTeams, roomSnap.seed);
+      if (out) {
+        const me = finalTable.find(t => t.id === myTeamId);
+        const opp = finalTable.find(t => t.id !== myTeamId);
+        api.submitMultiplayerResult({
+          matchKey: `duel-${roomSnap.seed}`, gameMode: 'duelo', outcome: out.winnerId === myTeamId ? 'win' : 'loss',
+          opponent: opp?.label || null, score: `${me?.gp ?? 0} x ${opp?.gp ?? 0}`,
+        }).then(({ user }) => user && setCurrentUser(user)).catch(() => { /* histórico é bônus */ });
+      }
+    }
+    // Desafio por link e duelo 1x1 são amistosos: não valem ranking de
+    // temporada, título nem conquista.
     if (isLinkChallenge || isDuel) {
       trackEvent('link_challenge_played', {});
       return;
@@ -5154,6 +5167,13 @@ export default function App() {
       difficulty: roomSnap ? 'normal' : difficulty,
     };
     if (!currentUser) { pendingGuestSeasonRef.current = seasonPayload; return; }
+    // Sala online (Brasileirão, Copa, Atual): histórico de partidas online.
+    if (roomSnap?.seed != null) {
+      api.submitMultiplayerResult({
+        matchKey: `room-${roomSnap.seed}`, gameMode: roomSnap.gameMode || gameMode,
+        outcome: champion ? 'title' : 'place', position: isCopa ? undefined : (position || undefined),
+      }).catch(() => { /* histórico é bônus */ });
+    }
     api.submitSeasonResult(seasonPayload)
       .then(({ user, newlyUnlocked }) => {
         setCurrentUser(user);
@@ -8990,10 +9010,13 @@ function ClubHistoryModal({ user, myTeamLogo, myTeamBadge, myTeamColor, onClose,
                 {bestTeamOvr != null && <Stat label="Melhor time" value={Number(bestTeamOvr).toFixed(1)} />}
                 {bestPlayerOvr != null && <Stat label="Melhor jogador" value={bestPlayerOvr} />}
                 {unbeatenTitles > 0 && <Stat label="Títulos invictos" value={unbeatenTitles} />}
-                {multiplayerWins > 0 && <Stat label="Vitórias c/ amigos" value={multiplayerWins} />}
+                {multiplayerWins > 0 && <Stat label="Títulos online" value={multiplayerWins} />}
               </div>
             </>
           )}
+
+          {/* Online (Fase 9): placar de duelos X1 e últimas partidas online. */}
+          {(user?.mp_games || 0) > 0 && <OnlineHistorySection user={user} />}
 
           {/* Antes era uma lista de pills de largura variável, sem limite —
               com o catálogo passando de 200 conquistas, um jogador ativo
@@ -11319,7 +11342,87 @@ const RANKING_PERIODS = [
   { id: 'monthly', label: 'Mensal' },
   { id: 'weekly', label: 'Semanal' },
   { id: 'daily', label: 'Diário' },
+  { id: 'online', label: 'Online' },
 ];
+
+// "Meu Clube" → Online: placar do X1 e as 10 últimas partidas online.
+const MP_MODE_LABEL = { duelo: 'X1', serieab: 'Brasileirão', brasileirao: 'Brasileirão', copa: 'Copa do Brasil', atual2026: 'Brasileirão Atual' };
+function OnlineHistorySection({ user }) {
+  const [history, setHistory] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    api.fetchMultiplayerHistory().then(({ history: h }) => { if (alive) setHistory(h || []); }).catch(() => { if (alive) setHistory([]); });
+    return () => { alive = false; };
+  }, [user?.mp_games]);
+  const w = user?.mp_duel_wins || 0, d = user?.mp_duel_draws || 0, l = user?.mp_duel_losses || 0;
+  const line = (h) => {
+    if (h.gameMode === 'duelo') return `${h.outcome === 'win' ? 'Vitória' : h.outcome === 'draw' ? 'Empate' : 'Derrota'}${h.opponent ? ` contra ${h.opponent}` : ''}${h.score ? ` · ${h.score}` : ''}`;
+    if (h.outcome === 'title') return 'Campeão';
+    return h.position ? `${h.position}º lugar` : 'Participou';
+  };
+  return (
+    <>
+      <div style={{ fontSize: 10, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 10 }}>Online</div>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+        <Stat label="Partidas online" value={user?.mp_games || 0} />
+        {(w + d + l) > 0 && <Stat label="Duelos X1" value={`${w}V ${d}E ${l}D`} />}
+      </div>
+      {history && history.length > 0 && (
+        <div style={{ marginBottom: 22 }}>
+          {history.map((h, i) => (
+            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13, padding: '6px 0', borderTop: i ? '1px solid var(--line)' : 'none' }}>
+              <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><b>{MP_MODE_LABEL[h.gameMode] || h.gameMode}</b> · {line(h)}</span>
+              <span style={{ color: 'var(--muted)', fontFamily: 'var(--font-mono)', fontSize: 11.5, flexShrink: 0 }}>{(() => { try { return new Date(h.at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); } catch { return ''; } })()}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+// Aba "Online" do ranking (Fase 9): X1 = vitórias em duelos 1x1 (partida
+// rápida ou sala); Títulos = campeonatos ganhos em salas online.
+function OnlineRanking({ myUsername, mc }) {
+  const [mode, setMode] = useState('duelo');
+  const [state, setState] = useState({ loading: true, rows: [], error: false });
+  useEffect(() => {
+    let alive = true;
+    setState(s => ({ ...s, loading: true }));
+    api.fetchOnlineLeaderboard(mode)
+      .then(({ rows }) => { if (alive) setState({ loading: false, rows: rows || [], error: false }); })
+      .catch(() => { if (alive) setState({ loading: false, rows: [], error: true }); });
+    return () => { alive = false; };
+  }, [mode]);
+  return (
+    <div>
+      <div role="radiogroup" aria-label="Ranking online" style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
+        {[{ id: 'duelo', label: 'X1 · vitórias' }, { id: 'titulos', label: 'Títulos online' }].map(m => (
+          <button key={m.id} type="button" role="radio" aria-checked={mode === m.id} onClick={() => setMode(m.id)}
+            style={{ flex: 1, padding: '7px 10px', borderRadius: 999, cursor: 'pointer', fontWeight: 600, fontSize: 12.5, border: `1.5px solid ${mode === m.id ? mc : 'var(--line-strong)'}`, background: mode === m.id ? hexToRgba(mc, 0.12) : 'var(--surface)', color: mode === m.id ? mc : 'var(--ink)' }}>
+            {m.label}
+          </button>
+        ))}
+      </div>
+      <div style={{ fontSize: 11.5, color: 'var(--muted)', marginBottom: 10 }}>
+        {mode === 'duelo' ? 'Duelos 1x1 com conta, na partida rápida ou em sala. Empate em vitórias: menos derrotas na frente.' : 'Brasileirão, Copa e Atual ganhos em salas online.'}
+      </div>
+      {state.loading ? <div style={{ padding: 20, textAlign: 'center', color: 'var(--muted)' }}>Carregando…</div>
+        : state.error ? <div style={{ padding: 20, textAlign: 'center', color: 'var(--danger)', fontSize: 13 }}>Não foi possível carregar o ranking online agora.</div>
+          : state.rows.length === 0 ? <div style={{ padding: 20, textAlign: 'center', color: 'var(--muted)', fontSize: 13 }}>Ninguém pontuou aqui ainda. Que tal ser o primeiro? Partida rápida em Jogar com Amigos.</div>
+            : state.rows.map(r => (
+              <div key={r.username} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 8px', borderBottom: '1px solid var(--line)', borderRadius: 8, background: r.username === myUsername ? hexToRgba(mc, 0.1) : 'transparent' }}>
+                <span style={{ width: 26, textAlign: 'right', fontFamily: 'var(--font-mono)', fontWeight: 700, color: r.position <= 3 ? 'var(--gold-ink)' : 'var(--muted)' }}>{r.position}</span>
+                {r.teamLogo ? <img src={r.teamLogo} alt="" style={{ width: 24, height: 24, objectFit: 'contain' }} /> : <span style={{ width: 24 }} />}
+                <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><b>{r.username}</b>{r.teamName ? <span style={{ color: 'var(--muted)', fontSize: 12 }}> · {r.teamName}</span> : null}</span>
+                {mode === 'duelo'
+                  ? <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13 }}><b>{r.wins}V</b> {r.draws}E {r.losses}D</span>
+                  : <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13 }}><b>{r.titles}</b> título{r.titles === 1 ? '' : 's'}</span>}
+              </div>
+            ))}
+    </div>
+  );
+}
 
 // Ranking global — página própria (URL /ranking, não modal), pública (não
 // exige login pra ver). 4 abas de período: geral (ranking_points vitalício)
@@ -11384,6 +11487,7 @@ function RankingPage({ onBack, myUsername, myTeamColor }) {
     setHighlightRank(null);
     setNotRanked(false);
     setRows(null);
+    if (nextPeriod === 'online') return; // aba própria (OnlineRanking), outra fonte
     load(true, 0, { uf: '', logo: '', period: nextPeriod });
   };
 
@@ -11478,7 +11582,7 @@ function RankingPage({ onBack, myUsername, myTeamColor }) {
             </button>
           ))}
         </div>
-        {period !== 'geral' && (
+        {period !== 'geral' && period !== 'online' && (
           <div style={{ fontSize: 11.5, color: 'var(--muted)', marginBottom: 14, lineHeight: 1.4 }}>
             {period === 'daily' && 'Pontos de campanha ganhos nas últimas 24h.'}
             {period === 'weekly' && 'Pontos de campanha ganhos nos últimos 7 dias.'}
@@ -11487,6 +11591,7 @@ function RankingPage({ onBack, myUsername, myTeamColor }) {
           </div>
         )}
 
+        {period === 'online' ? <OnlineRanking myUsername={myUsername} mc={mc} /> : <>
         <PontosDoRanking />
 
         {finding ? (
@@ -11593,6 +11698,7 @@ function RankingPage({ onBack, myUsername, myTeamColor }) {
             )}
           </>
         )}
+        </>}
       </div>
     </div>
     </Layer>
@@ -11604,6 +11710,12 @@ function RankingPage({ onBack, myUsername, myTeamColor }) {
 // visto (guardado em localStorage). Atualize essa lista a cada leva de
 // novidades relevante pro jogador (não precisa registrar todo commit interno).
 const WHATS_NEW = [
+  {
+    id: '2026-11-ranking-online',
+    date: 'Novembro de 2026',
+    title: 'Ranking online e histórico de partidas com amigos',
+    desc: 'Duelos X1 agora contam: o Ranking ganhou a aba Online, com quem mais vence no X1 e quem mais ganhou títulos em salas online. No Meu Clube aparece o seu placar de duelos (vitórias, empates e derrotas) e as últimas 10 partidas online, com adversário e placar.',
+  },
   {
     id: '2026-11-avisos',
     date: 'Novembro de 2026',

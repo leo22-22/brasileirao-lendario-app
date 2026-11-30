@@ -109,6 +109,27 @@ export async function ensureSchema() {
   await ensureColumn('notify_daily TINYINT(1) NOT NULL DEFAULT 1');
   await ensureColumn('notify_quick TINYINT(1) NOT NULL DEFAULT 0');
   await ensureColumn('last_quick_notify_at TIMESTAMP NULL');
+  // Multiplayer (Fase 9): placar de duelos 1x1 e histórico de partidas online.
+  await ensureColumn('mp_duel_wins INT NOT NULL DEFAULT 0');
+  await ensureColumn('mp_duel_draws INT NOT NULL DEFAULT 0');
+  await ensureColumn('mp_duel_losses INT NOT NULL DEFAULT 0');
+  await ensureColumn('mp_games INT NOT NULL DEFAULT 0');
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS multiplayer_matches (
+      id INT PRIMARY KEY AUTO_INCREMENT,
+      user_id INT NOT NULL,
+      match_key VARCHAR(64) NOT NULL,
+      game_mode VARCHAR(16) NOT NULL,
+      outcome VARCHAR(8) NOT NULL,
+      position INT NULL,
+      opponent VARCHAR(40) NULL,
+      score VARCHAR(16) NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uq_mp_user_match (user_id, match_key),
+      KEY idx_mp_user (user_id),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
   await pool.query(`
     CREATE TABLE IF NOT EXISTS notification_runs (
       kind VARCHAR(32) NOT NULL,
@@ -257,6 +278,10 @@ export interface UserRow {
   email_notifications_enabled: number;
   notify_daily?: number;
   notify_quick?: number;
+  mp_duel_wins?: number;
+  mp_duel_draws?: number;
+  mp_duel_losses?: number;
+  mp_games?: number;
 }
 
 export interface PublicUser {
@@ -301,6 +326,10 @@ export interface PublicUser {
   email_notifications_enabled: boolean;
   notify_daily: boolean;
   notify_quick: boolean;
+  mp_duel_wins: number;
+  mp_duel_draws: number;
+  mp_duel_losses: number;
+  mp_games: number;
 }
 
 export function toPublicUser(row: UserRow): PublicUser {
@@ -346,6 +375,10 @@ export function toPublicUser(row: UserRow): PublicUser {
     email_notifications_enabled: !!row.email_notifications_enabled,
     notify_daily: row.notify_daily !== 0,
     notify_quick: !!row.notify_quick,
+    mp_duel_wins: row.mp_duel_wins ?? 0,
+    mp_duel_draws: row.mp_duel_draws ?? 0,
+    mp_duel_losses: row.mp_duel_losses ?? 0,
+    mp_games: row.mp_games ?? 0,
   };
 }
 
