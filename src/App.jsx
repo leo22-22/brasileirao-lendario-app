@@ -64,6 +64,13 @@ function trackEvent(name, params) {
   try { window.gtag?.('event', name, params); } catch { /* analytics é bônus, nunca deve travar o jogo */ }
 }
 
+// "iniciar_partida": clique que começa um jogo, em qualquer modo. Vira
+// conversão no Google Ads (importada do GA4). `modo` diz por onde entrou.
+const START_MODE_LABEL = { serieab: 'brasileirao_lendario', brasileirao: 'brasileirao_lendario', copa: 'copa_lendaria', multi: 'amigos' };
+function trackStartMatch(modo) {
+  trackEvent('iniciar_partida', { modo: START_MODE_LABEL[modo] || modo });
+}
+
 // ─── MULTIPLAYER (PeerJS — sem conta, sem backend) ────────────────────────────
 // O líder vira o "servidor": peers conectam diretamente ao ID dele via WebRTC.
 
@@ -2880,7 +2887,7 @@ export default function App() {
     setCurrentUser(user);
     setAuthError('');
     setShowAccountModal(false);
-    if (mode === 'signup') trackEvent('sign_up');
+    if (mode === 'signup') trackEvent('sign_up', { method: 'email' });
   };
 
   const handleGuestChoice = () => setShowAccountModal(false);
@@ -2931,6 +2938,8 @@ export default function App() {
   };
 
   // Modo de jogo
+  // Modo escolhido no clique (o setState de gameMode ainda não aplicou quando onStart roda).
+  const startModeRef = useRef(null);
   const [gameMode, setGameMode] = useState(_sv?.gameMode ?? 'serieab'); // 'brasileirao' (legado, so em saves antigos) | 'copa' | 'serieab' | 'multi'
 
   // Série A/B — divisão que o jogador está disputando nesta temporada, e a
@@ -3572,6 +3581,7 @@ export default function App() {
   // formação de novo — inclusive no meio da temporada — usa esse mesmo
   // encaixe automático (ver applyFormationSwap/showFormationSwap).
   const startSerieAtual = (team) => {
+    trackStartMatch('brasileirao_atual');
     setFormationKey(null);
     setPitchSlots([]);
     setPitch({});
@@ -3594,6 +3604,7 @@ export default function App() {
   // missão. A tentativa do dia é "gasta" ao entrar em campo
   // (confirmSerieAtual), não ao abrir — igual à Supercopa.
   const startAtualMission = () => {
+    trackStartMatch('missao_do_dia');
     const team = TEAMS.find(t => t.id === atualMission.teamId);
     if (!team) return;
     startSerieAtual(team);
@@ -3608,6 +3619,7 @@ export default function App() {
   // tela de Squad).
   const [dailyOpponent, setDailyOpponent] = useState(_sv?.dailyOpponent ?? null);
   const startDailyChallenge = (opponent) => {
+    trackStartMatch('supercopa');
     setFormationKey(null);
     setPitchSlots([]);
     setPitch({});
@@ -6189,6 +6201,7 @@ export default function App() {
   // Modo Livre reaplica a escolha depois de zerar o save antigo.
   const startingLivreRef = useRef(null);
   const goToFormationPicker = (livreIds = null, tournament = null) => {
+    trackStartMatch(Array.isArray(livreIds) ? 'livre' : (startModeRef.current || gameMode));
     startingLivreRef.current = Array.isArray(livreIds) ? { ids: livreIds, tournament } : null;
     // Só pede confirmação se há algo pra retomar. Jogo que já terminou
     // (savedPhase 'results') não tem "Continuar" — o aviso saía com o nome da
@@ -7391,12 +7404,12 @@ export default function App() {
           <Intro
             onNewGameCrumb={setNewGameCrumb}
             onStart={goToFormationPicker}
-            gameMode={gameMode} onSetGameMode={setGameMode}
+            gameMode={gameMode} onSetGameMode={(m) => { startModeRef.current = m; setGameMode(m); }}
             difficulty={difficulty} onSetDifficulty={setDifficulty}
             myTeamColor={myTeamColor} myTeamLogo={myTeamLogo} myTeamBadge={myTeamBadge}
             currentUser={currentUser}
             onUpdateFields={updateAccountFields}
-            onMultiPlayer={() => setMultiPhase('lobby')}
+            onMultiPlayer={() => { trackStartMatch('amigos'); setMultiPhase('lobby'); }}
             onNavigateInfo={navigateToInfo}
             onNavigateTeams={navigateToTeamsIndex}
             dailyChallenge={dailyChallenge}
@@ -7406,11 +7419,11 @@ export default function App() {
             atualMissionAlreadyPlayed={atualMissionAlreadyPlayed}
             onOpenAtualMission={() => setShowAtualMission(true)}
             onOpenSerieAtual={() => setShowSerieAtualPicker(true)}
-            onOpenSimulator2026={() => setSimulator2026Open(true)}
+            onOpenSimulator2026={() => { trackStartMatch('simulador_2026'); setSimulator2026Open(true); }}
             livreTeamIds={livreTeamIds}
             onClearLivre={() => { setLivreTeamIds(null); setLivreTournament(null); }}
             onOpenLivrePicker={() => setShowLivrePicker(true)}
-            onOpenCareer={openCareer}
+            onOpenCareer={() => { trackStartMatch('carreira'); openCareer(); }}
           />
         )}
         {showDailyChallenge && (
