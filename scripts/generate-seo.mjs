@@ -313,6 +313,33 @@ function renderContatoBody() {
     </main>`;
 }
 
+// Estilo do conteúdo pré-renderizado. Até o bundle do jogo carregar (na
+// home ele é grande), a pessoa vê este HTML — sem estilo aparecia como um
+// documento cru (fonte serifada padrão, links roxos). Mesmas cores e fontes
+// do site (src/styles/tokens.css), tudo escopado em .pre: some sozinho
+// quando o React monta e substitui o conteúdo do #root. O texto é o mesmo
+// que o Google indexa (nada escondido).
+const PRERENDER_CSS = `<style id="prerender-css">
+html,body{margin:0;background:#F5F1E8;color:#0F1F17}
+html[data-theme="dark"],html[data-theme="dark"] body{background:#101815;color:#F2F5F1}
+.pre{box-sizing:border-box;max-width:760px;margin:0 auto;padding:20px 16px 56px;font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.pre *{box-sizing:border-box}
+.pre header nav{font:500 12px/1.4 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;opacity:.6;margin-bottom:28px}
+.pre header nav a{color:inherit}
+.pre h1{font:600 clamp(32px,6vw,48px)/1.1 Fraunces,Georgia,serif;letter-spacing:-.01em;margin:0 0 14px}
+.pre h2{font:600 clamp(22px,4vw,28px)/1.2 Fraunces,Georgia,serif;margin:36px 0 12px}
+.pre h3{font:600 18px/1.3 Fraunces,Georgia,serif;margin:24px 0 8px}
+.pre p,.pre li{color:inherit;opacity:.88}
+.pre ol,.pre ul{padding-left:22px;margin:0 0 16px}
+.pre li{margin:0 0 8px}
+.pre strong{opacity:1}
+.pre a{color:#0F5132;text-decoration:underline;text-underline-offset:3px}
+html[data-theme="dark"] .pre a{color:#8FD1A8}
+.pre table{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0 20px}
+.pre th,.pre td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(27,36,32,.12)}
+.pre img{max-width:100%;height:auto}
+</style>`;
+
 function patchHtml(template, { title, description, routePath, robots, ogImage, jsonLdBlocks, bodyHtml }) {
   const url = `${SITE_URL}${routePath}`;
   let out = template;
@@ -342,7 +369,9 @@ function patchHtml(template, { title, description, routePath, robots, ogImage, j
     const scripts = jsonLdBlocks.map(obj => `<script type="application/ld+json">${JSON.stringify(obj)}</script>`).join('\n');
     out = out.replace('</head>', `${scripts}\n</head>`);
   }
-  out = out.replace('<div id="root"></div>', `<div id="root">${bodyHtml}</div>`);
+  out = out.replace('</head>', `${PRERENDER_CSS}
+</head>`);
+  out = out.replace('<div id="root"></div>', `<div id="root"><div class="pre">${bodyHtml}</div></div>`);
   return out;
 }
 
