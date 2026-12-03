@@ -21,7 +21,7 @@
 // CBF/Super Placar para a 36.
 // Data do último placar real incluído — aparece no topo do Simulador.
 // Atualize junto com a lista abaixo.
-export const REAL_RESULTS_UPDATED_AT = '29/11';
+export const REAL_RESULTS_UPDATED_AT = '02/12';
 
 export const REAL_RESULTS_2026 = [
   { round: 1, homeId: 'atleticomg2026', homeGoals: 2, awayId: 'palmeiras2026', awayGoals: 2 },
@@ -401,4 +401,18 @@ export const REAL_RESULTS_2026 = [
   { round: 37, homeId: 'mirassol2026', homeGoals: 3, awayId: 'athleticopr2026', awayGoals: 0 },
   { round: 37, homeId: 'internacional2026', homeGoals: 1, awayId: 'bragantino2026', awayGoals: 0 },
   { round: 37, homeId: 'atleticomg2026', homeGoals: 0, awayId: 'vasco2026', awayGoals: 2 },
+  // Rodada 38 (2/12), última — fonte: Paranashop, Terra e Wikipédia (tabela
+  // final conferida). Bragantino x Fluminense: 2x1 em 3 de 4 fontes (uma deu
+  // 2x0). Remo x Corinthians: mando do Remo, como na tabela de jogos.
+  // Com esta rodada o Simulador fica sem jogos a simular e trava sozinho.
+  { round: 38, homeId: 'bragantino2026', homeGoals: 2, awayId: 'fluminense2026', awayGoals: 1 },
+  { round: 38, homeId: 'santos2026', homeGoals: 4, awayId: 'botafogo2026', awayGoals: 0 },
+  { round: 38, homeId: 'athleticopr2026', homeGoals: 1, awayId: 'saopaulo2026', awayGoals: 1 },
+  { round: 38, homeId: 'remo2026', homeGoals: 0, awayId: 'corinthians2026', awayGoals: 3 },
+  { round: 38, homeId: 'gremio2026', homeGoals: 1, awayId: 'mirassol2026', awayGoals: 0 },
+  { round: 38, homeId: 'bahia2026', homeGoals: 2, awayId: 'atleticomg2026', awayGoals: 1 },
+  { round: 38, homeId: 'cruzeiro2026', homeGoals: 3, awayId: 'internacional2026', awayGoals: 2 },
+  { round: 38, homeId: 'palmeiras2026', homeGoals: 1, awayId: 'coritiba2026', awayGoals: 1 },
+  { round: 38, homeId: 'vasco2026', homeGoals: 3, awayId: 'vitoria2026', awayGoals: 0 },
+  { round: 38, homeId: 'flamengo2026', homeGoals: 0, awayId: 'chapecoense2026', awayGoals: 0 },
 ];

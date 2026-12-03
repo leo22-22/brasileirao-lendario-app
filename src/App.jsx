@@ -362,6 +362,25 @@ const WEEKLY_TEAMS = [
       { teamId: 'saopaulo2026', name: 'Jonathan Calleri', posLabel: 'Atacante', rating: 8.4 },
     ],
   },
+  {
+    // Sofascore, 4-2-3-1 (widget round 31393, publicado em 3/12).
+    round: 38,
+    label: '38ª Rodada',
+    sourceLabel: 'Notas Sofascore',
+    players: [
+      { teamId: 'chapecoense2026', name: 'Matheus Aurelio', posLabel: 'Goleiro', rating: 9.5 },
+      { teamId: 'bragantino2026', name: 'Juninho Capixaba', posLabel: 'Lateral-Esquerdo', rating: 8.6 },
+      { teamId: 'chapecoense2026', name: 'Kauan Faria', posLabel: 'Zagueiro', rating: 8.0 },
+      { teamId: 'vasco2026', name: 'Robert Renan', posLabel: 'Zagueiro', rating: 8.1 },
+      { teamId: 'chapecoense2026', name: 'Heitor', posLabel: 'Lateral-Direito', rating: 8.2 },
+      { teamId: 'flamengo2026', name: 'Jorginho', posLabel: 'Volante', rating: 8.0 },
+      { teamId: 'bragantino2026', name: 'Fabinho', posLabel: 'Volante', rating: 8.2 },
+      { teamId: 'santos2026', name: 'Everton', posLabel: 'Meia-Esquerda', craque: true, rating: 10 },
+      { teamId: 'flamengo2026', name: 'Giorgian de Arrascaeta', posLabel: 'Meia', rating: 8.2 },
+      { teamId: 'corinthians2026', name: 'Kaio Cesar', posLabel: 'Meia-Direita', rating: 8.7 },
+      { teamId: 'cruzeiro2026', name: 'Kaio Jorge', posLabel: 'Atacante', rating: 8.5 },
+    ],
+  },
 ];
 const WEEKLY_TEAM_OF_THE_WEEK = WEEKLY_TEAMS[WEEKLY_TEAMS.length - 1];
 

@@ -653,6 +653,10 @@ export function Simulator2026App({ onExit }) {
   const lastResults = [...save.log].reverse().slice(0, 3);
   const artilharia = buildArtilharia(save.log);
   const topScorer = artilharia[0];
+  // Empate na artilharia (ex.: 2026 real, Pedro e Kevin Viveros com 21): mostra todos.
+  const topScorers = topScorer ? artilharia.filter(r => r.total === topScorer.total) : [];
+  const topScorerText = topScorers.map(r => `${playerLabel(r.name)} (${nameOf(r.teamId)})`).join(' e ') + (topScorer ? ` · ${topScorer.total} gols` : '');
+  const topScorerTitle = topScorers.length > 1 ? 'Artilheiros' : 'Artilheiro';
   const hl = nextMatch ? new Set([nextMatch.homeId, nextMatch.awayId]) : new Set();
 
   const openGroup = (g) => {
@@ -706,7 +710,7 @@ export function Simulator2026App({ onExit }) {
         facts={[
           { title: `Libertadores (${rules.short})`, text: table.slice(0, rules.libSpots).map(r => nameOf(r.id)).join(', ') },
           { title: 'Rebaixados', text: rel.map(r => nameOf(r.id)).join(', ') },
-          ...(topScorer ? [{ title: 'Artilheiro', text: `${playerLabel(topScorer.name)} (${nameOf(topScorer.teamId)}) · ${topScorer.total} gols` }] : []),
+          ...(topScorer ? [{ title: topScorerTitle, text: topScorerText }] : []),
           { title: 'E agora?', text: 'O Simulador 2027 chega quando a tabela da nova temporada for divulgada.' },
         ]}
         actions={(
@@ -744,7 +748,7 @@ export function Simulator2026App({ onExit }) {
         facts={[
           { title: `Libertadores (${rules.short})`, text: table.slice(0, rules.libSpots).map(r => nameOf(r.id)).join(', ') },
           { title: 'Rebaixados', text: rel.map(r => nameOf(r.id)).join(', ') },
-          ...(topScorer ? [{ title: 'Artilheiro', text: `${playerLabel(topScorer.name)} (${nameOf(topScorer.teamId)}) · ${topScorer.total} gols` }] : []),
+          ...(topScorer ? [{ title: topScorerTitle, text: topScorerText }] : []),
         ]}
         actions={(
           <>
@@ -763,7 +767,7 @@ export function Simulator2026App({ onExit }) {
                 highlights: [
                   { label: `Libertadores (${rules.short})`, text: table.slice(0, rules.libSpots).map(r => nameOf(r.id)).join(', ') },
                   { label: 'Rebaixados', text: rel.map(r => nameOf(r.id)).join(', ') },
-                  ...(topScorer ? [{ label: 'Artilheiro', text: `${playerLabel(topScorer.name)} (${nameOf(topScorer.teamId)}) · ${topScorer.total} gols` }] : []),
+                  ...(topScorer ? [{ label: topScorerTitle, text: topScorerText }] : []),
                 ],
               }}
             />
