@@ -1,14 +1,14 @@
 ﻿import React, { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import Peer from 'peerjs';
 import * as api from './api.js';
-import { TEAMS } from './data/teams.js';
+import { TEAMS, isLegendaryTeam } from './data/teams.js';
 import { SERIE_A_2026_FIXTURES } from './data/serie-a-2026-fixtures.js';
 import { Simulator2026App } from './simulator2026/Simulator2026App.jsx';
 // Times de 2026 (elenco real, Brasileirão Atual) não são "lendários" — só
 // aparecem no modo Brasileirão Atual 2026 (que lê TEAMS/SERIE_A_2026_TEAM_IDS
 // direto). Todo pool do modo clássico (sorteio padrão, Modo Livre, "já sei
 // qual time eu quero") usa esta lista sem eles.
-const LEGACY_TEAMS = TEAMS.filter(t => t.year !== 2026);
+const LEGACY_TEAMS = TEAMS.filter(isLegendaryTeam);
 import { CLUB_LOGOS } from './data/club-logos.js';
 import { CareerApp } from './career/CareerApp.jsx';
 import { INFO_TABS, INFO_ROUTES, CLUB_STADIUMS } from './data/info-content.js';
@@ -11761,6 +11761,12 @@ function RankingPage({ onBack, myUsername, myTeamColor }) {
 // visto (guardado em localStorage). Atualize essa lista a cada leva de
 // novidades relevante pro jogador (não precisa registrar todo commit interno).
 const WHATS_NEW = [
+  {
+    id: '2026-12-lendas-2026',
+    date: 'Dezembro de 2026',
+    title: 'Três times de 2026 viram lenda',
+    desc: 'O Flamengo campeão brasileiro de 2026, o Palmeiras campeão da Libertadores e finalista da Copa do Brasil e o Santos do Neymar e seus amigos entraram nos modos lendários, com todos os jogadores 3 pontos acima do elenco atual. Agora são 223 times para sortear no draft, montar no Modo Livre ou escolher pronto. O Simulador 2026 também fechou com a tabela final real.',
+  },
   {
     id: '2026-11-g7',
     date: 'Novembro de 2026',

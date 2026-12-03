@@ -6262,3 +6262,31 @@ export const TEAMS = [
     ]
   },
 ];
+
+// ── Lendas de 2026 ────────────────────────────────────────────────────────
+// Versões "lendárias" de três times da temporada 2026, para os modos
+// clássicos (draft, Modo Livre, times prontos). Saem do elenco real de 2026
+// (mesmo id base, então acompanham qualquer atualização do elenco) com +3 de
+// OVR em todos os jogadores. `legend: true` faz o filtro dos modos
+// lendários aceitá-los mesmo com year 2026 (ver isLegendaryTeam).
+// Os times 2026 originais continuam só no Brasileirão Atual/Carreira.
+const LEGENDS_2026 = [
+  { baseId: 'flamengo2026', id: 'flamengo2026campeao', label: 'Flamengo 2026 (Campeão Brasileiro)' },
+  { baseId: 'palmeiras2026', id: 'palmeiras2026liberta', label: 'Palmeiras 2026 (Libertadores + finalista da Copa do Brasil)' },
+  { baseId: 'santos2026', id: 'santos2026neymar', label: 'Santos 2026 (Neymar e amigos)' },
+];
+const LEGEND_2026_BOOST = 3;
+for (const l of LEGENDS_2026) {
+  const base = TEAMS.find(t => t.id === l.baseId);
+  if (!base) continue;
+  TEAMS.push({
+    ...base,
+    id: l.id,
+    label: l.label,
+    legend: true,
+    players: base.players.map(p => ({ ...p, ovr: Math.min(99, p.ovr + LEGEND_2026_BOOST) })),
+  });
+}
+
+/** Time que entra nos modos lendários: todo time histórico + as lendas de 2026. */
+export const isLegendaryTeam = (t) => t.year !== 2026 || !!t.legend;

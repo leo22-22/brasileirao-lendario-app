@@ -5,7 +5,7 @@
 // quem monta o elenco continua sendo o App (useReadyMadeSquad /
 // startSerieAtual / multiUpdateMyTeam).
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { TEAMS } from '../data/teams.js';
+import { TEAMS, isLegendaryTeam } from '../data/teams.js';
 import { CLUB_LOGOS } from '../data/club-logos.js';
 import { parseTeamLabel, posSector, posOrderIndex } from '../lib/format.js';
 import { displayName } from '../lib/displayName.js';
@@ -75,7 +75,7 @@ function sectorStrength(team) {
 export function ReadyMadeTeamModal({ onClose, onPick, onlyIds = null, title, multi = null }) {
   const restricted = !!onlyIds;
   const base = useMemo(() => {
-    const list = restricted ? TEAMS.filter(t => onlyIds.includes(t.id)) : TEAMS.filter(t => t.year !== 2026);
+    const list = restricted ? TEAMS.filter(t => onlyIds.includes(t.id)) : TEAMS.filter(isLegendaryTeam);
     return list.map(t => {
       const { baseName, achievement } = parseTeamLabel(t.label);
       return { team: t, baseName: displayName(baseName.replace(/\s+\d{4}$/, '')) || displayName(t.club), achievement, ovr: teamOvr(t), key: norm(`${t.label} ${t.club} ${t.year}`) };
