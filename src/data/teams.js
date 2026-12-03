@@ -6275,6 +6275,25 @@ const LEGENDS_2026 = [
   { baseId: 'palmeiras2026', id: 'palmeiras2026liberta', label: 'Palmeiras 2026 (Libertadores + finalista da Copa do Brasil)', boost: 5 },
   { baseId: 'santos2026', id: 'santos2026neymar', label: 'Santos 2026 (Neymar e amigos)', boost: 3 },
 ];
+// Os 11 primeiros do elenco são os titulares (convenção dos times
+// históricos: página do time, times prontos). O elenco de 2026 vem por
+// posição, então o XI da lenda é montado aqui: 4-2-3-1 com o melhor OVR de
+// cada vaga (posição principal primeiro; se faltar, quem também joga ali).
+const XI_SLOTS = ['GOL', 'LD', 'ZAG', 'ZAG', 'LE', 'VOL', ['MC', 'VOL'], 'MEI', 'PE', 'PD', 'ATA'];
+function startersFirst(players) {
+  const used = new Set();
+  const best = (filter) => players
+    .map((p, i) => ({ p, i }))
+    .filter(({ p, i }) => !used.has(i) && filter(p))
+    .sort((a, b) => b.p.ovr - a.p.ovr)[0];
+  const xi = XI_SLOTS.map(slot => {
+    const opts = Array.isArray(slot) ? slot : [slot];
+    const pick = best(p => opts.includes(p.pos[0])) || best(p => p.pos.some(x => opts.includes(x)));
+    if (pick) used.add(pick.i);
+    return pick?.p;
+  }).filter(Boolean);
+  return [...xi, ...players.filter((_, i) => !used.has(i))];
+}
 for (const l of LEGENDS_2026) {
   const base = TEAMS.find(t => t.id === l.baseId);
   if (!base) continue;
@@ -6283,7 +6302,7 @@ for (const l of LEGENDS_2026) {
     id: l.id,
     label: l.label,
     legend: true,
-    players: base.players.map(p => ({ ...p, ovr: Math.min(99, p.ovr + l.boost) })),
+    players: startersFirst(base.players.map(p => ({ ...p, ovr: Math.min(99, p.ovr + l.boost) }))),
   });
 }
 
