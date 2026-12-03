@@ -3,10 +3,14 @@
 // conta de pontos e uma única config de zonas por divisão.
 
 // Desempate oficial da CBF: pontos → vitórias → saldo → gols pró (conferido
-// contra a planilha real do Brasileirão 2026). Nome por último é só para a
-// ordem ser estável se alguém empatar em tudo.
+// contra a planilha real do Brasileirão 2026). Empate em tudo isso: vale
+// `tiebreak` (menor = à frente), a ordem oficial que o jogo não consegue
+// calcular (confronto direto, cartões, sorteio) — só os dados reais
+// preenchem. Nome por último é só para a ordem ser estável.
 export function compareStandings(a, b) {
-  return b.pts - a.pts || b.v - a.v || (b.gp - b.gc) - (a.gp - a.gc) || b.gp - a.gp || (a.label || '').localeCompare(b.label || '');
+  return b.pts - a.pts || b.v - a.v || (b.gp - b.gc) - (a.gp - a.gc) || b.gp - a.gp
+    || (a.tiebreak ?? Infinity) - (b.tiebreak ?? Infinity) || 0
+    || (a.label || '').localeCompare(b.label || '');
 }
 
 export function sortStandings(rows) {

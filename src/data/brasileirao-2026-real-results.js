@@ -23,6 +23,12 @@
 // Atualize junto com a lista abaixo.
 export const REAL_RESULTS_UPDATED_AT = '02/12';
 
+// Ordem oficial (CBF) entre clubes empatados em pontos, vitórias, saldo e gols
+// pró — critérios que o jogo não calcula (confronto direto, cartões).
+// 2026: Mirassol 15º e Grêmio 16º (44 pts, 11 V, saldo −8, 42 GP; uma
+// vitória para cada no confronto direto), conforme a classificação final.
+export const REAL_TIEBREAK_2026 = ['mirassol2026', 'gremio2026'];
+
 export const REAL_RESULTS_2026 = [
   { round: 1, homeId: 'atleticomg2026', homeGoals: 2, awayId: 'palmeiras2026', awayGoals: 2 },
   { round: 1, homeId: 'internacional2026', homeGoals: 0, awayId: 'athleticopr2026', awayGoals: 1 },

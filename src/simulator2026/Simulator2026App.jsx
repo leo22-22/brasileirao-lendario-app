@@ -26,7 +26,7 @@ import { CLUB_LOGOS } from '../data/club-logos.js';
 // volta de App.jsx).
 import { SERIE_A_2026_TEAM_IDS } from '../data/career-clubs.js';
 import { SERIE_A_2026_FIXTURES } from '../data/serie-a-2026-fixtures.js';
-import { REAL_RESULTS_2026, REAL_RESULTS_UPDATED_AT } from '../data/brasileirao-2026-real-results.js';
+import { REAL_RESULTS_2026, REAL_RESULTS_UPDATED_AT, REAL_TIEBREAK_2026 } from '../data/brasileirao-2026-real-results.js';
 import { ShareResultButton } from '../components/share/ShareResultButton.jsx';
 import { teamStrength, aiSquadPlayers, simAiMatch, applyRoundToTable, matchPrng, buildLiveMatchEvents, MatchSummaryModal, baseScoreWeight } from '../App.jsx';
 import { REAL_SCORERS_2026, REAL_SCORERS_UPDATED_AT } from '../data/brasileirao-2026-real-scorers.js';
@@ -72,7 +72,7 @@ const REMAINING_MATCHES = [
 // Save feito com outra base de placares reais tem matchIdx/tabela de outra
 // fila — descarta e recomeça em vez de deixar tabela e fila desalinhadas.
 // `-art1`: saves de antes da artilharia não guardavam autor dos gols.
-const SAVE_BASE = `${REAL_RESULTS_2026.length}-art1`;
+const SAVE_BASE = `${REAL_RESULTS_2026.length}-art2`; // -art2: desempate oficial (Mirassol à frente do Grêmio)
 
 // Gols reais de cada time (soma dos placares reais) — base do ritmo de gols.
 const REAL_GOALS_FOR = REAL_RESULTS_2026.reduce((acc, r) => {
@@ -151,7 +151,11 @@ function randomSeed() {
 // rodada 21 ainda NÃO entra aqui: ele é o primeiro item de
 // REMAINING_MATCHES, resolvido só quando o usuário jogar ele de verdade.
 function buildInitialState(teams, seed = randomSeed()) {
-  const zeroedTable = teams.map(emptyTableRow);
+  // tiebreak = ordem oficial para empates totais (ver REAL_TIEBREAK_2026).
+  const zeroedTable = teams.map(emptyTableRow).map(r => {
+    const i = REAL_TIEBREAK_2026.indexOf(r.id);
+    return i >= 0 ? { ...r, tiebreak: i } : r;
+  });
   const table = applyRoundToTable(zeroedTable, REAL_RESULTS_2026);
   return { seed, base: SAVE_BASE, matchIdx: 0, table, log: [] };
 }
