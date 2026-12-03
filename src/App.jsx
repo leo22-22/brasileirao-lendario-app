@@ -11765,7 +11765,7 @@ const WHATS_NEW = [
     id: '2026-12-lendas-2026',
     date: 'Dezembro de 2026',
     title: 'Três times de 2026 viram lenda',
-    desc: 'O Flamengo campeão brasileiro de 2026, o Palmeiras campeão da Libertadores e finalista da Copa do Brasil e o Santos do Neymar e seus amigos entraram nos modos lendários, com todos os jogadores 3 pontos acima do elenco atual. Agora são 223 times para sortear no draft, montar no Modo Livre ou escolher pronto. O Simulador 2026 também fechou com a tabela final real.',
+    desc: 'O Flamengo campeão brasileiro de 2026, o Palmeiras campeão da Libertadores e finalista da Copa do Brasil e o Santos do Neymar e seus amigos entraram nos modos lendários, com todos os jogadores acima do elenco atual: +5 de OVR no Flamengo e no Palmeiras e +3 no Santos. Agora são 223 times para sortear no draft, montar no Modo Livre ou escolher pronto. O Simulador 2026 também fechou com a tabela final real.',
   },
   {
     id: '2026-11-g7',
