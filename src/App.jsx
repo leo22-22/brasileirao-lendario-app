@@ -922,6 +922,21 @@ export function autoFillTeamIntoSlots(team, starterSlots, { fullBench = false } 
 export function autoFillSquadFromTeam(team, { fullBench = false } = {}) {
   const players = team.players;
   if (!players || players.length < 16) return null;
+  // Time com XI e formação fixos (lendas de 2026, data/teams.js): os 11
+  // primeiros entram exatamente nessa formação, banco = o resto por OVR.
+  if (team.formation && FORMATIONS[team.formation]) {
+    const xi = autoFillTeamIntoSlots({ ...team, players: players.slice(0, 11) }, buildPitchSlots(team.formation));
+    if (xi) {
+      const rest = players.slice(11).sort((a, b) => b.ovr - a.ovr);
+      const bench = fullBench ? rest : rest.slice(0, 5);
+      const benchSlots = bench.map((_, i) => ({ key: `bench${i + 1}`, label: `SUB ${i + 1}`, realPos: 'bench', isBench: true, x: 0, y: 0 }));
+      const pitch = { ...xi.pitch };
+      benchSlots.forEach((slot, i) => {
+        pitch[slot.key] = { ...bench[i], teamLabel: team.label, teamId: team.id, club: team.club, year: team.year, nat: bench[i].nat || 'BRA', isBench: true, slotKey: slot.key };
+      });
+      return { formationKey: team.formation, pitchSlots: [...xi.pitchSlots, ...benchSlots], pitch, totalOvr: xi.totalOvr };
+    }
+  }
   let best = null;
   for (const formationKey of Object.keys(FORMATIONS)) {
     const built = autoFillTeamIntoSlots(team, buildPitchSlots(formationKey), { fullBench });
@@ -943,7 +958,8 @@ export function autoFillSquadFromTeam(team, { fullBench = false } = {}) {
 // do time em teamStrength).
 export function aiSquadPlayers(team) {
   const withMeta = (p) => ({ ...p, club: team.club, year: team.year, nat: p.nat || 'BRA' });
-  if (team.year === 2026) {
+  // Lendas de 2026 já trazem o XI nos 11 primeiros (como os históricos).
+  if (team.year === 2026 && !team.legend) {
     const built = autoFillSquadFromTeam(team, { fullBench: true });
     if (built) {
       // Titular escalado fora da posição primária (ex.: volante de zagueiro)

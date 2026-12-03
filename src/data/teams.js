@@ -6267,42 +6267,60 @@ export const TEAMS = [
 // Versões "lendárias" de três times da temporada 2026, para os modos
 // clássicos (draft, Modo Livre, times prontos). Saem do elenco real de 2026
 // (mesmo id base, então acompanham qualquer atualização do elenco) com
-// upgrade de OVR em todos os jogadores (`boost`: +5 Flamengo e Palmeiras, +3 Santos). `legend: true` faz o filtro dos modos
+// upgrade de OVR em todos os jogadores (`boost`: +5 Flamengo e Palmeiras, +3 Santos)
+// e XI/formação fixos (`xi`, `formation`). `legend: true` faz o filtro dos modos
 // lendários aceitá-los mesmo com year 2026 (ver isLegendaryTeam).
 // Os times 2026 originais continuam só no Brasileirão Atual/Carreira.
+// `formation` = chave de FORMATIONS (App.jsx); `xi` = titulares definidos pelo
+// usuário em 2026-12-03, [nome no elenco, função na formação]. A função vira
+// a posição principal do jogador nessa versão (motor e notas leem pos[0]).
 const LEGENDS_2026 = [
-  { baseId: 'flamengo2026', id: 'flamengo2026campeao', label: 'Flamengo 2026 (Campeão Brasileiro)', boost: 5 },
-  { baseId: 'palmeiras2026', id: 'palmeiras2026liberta', label: 'Palmeiras 2026 (Libertadores + finalista da Copa do Brasil)', boost: 5 },
-  { baseId: 'santos2026', id: 'santos2026neymar', label: 'Santos 2026 (Neymar e amigos)', boost: 3 },
+  {
+    baseId: 'flamengo2026', id: 'flamengo2026campeao', label: 'Flamengo 2026 (Campeão Brasileiro)', boost: 5,
+    formation: '4-2-3-1-ofensivo',
+    xi: [['Agustin Rossi', 'GOL'], ['Emerson Royal', 'LD'], ['Leo Ortiz', 'ZAG'], ['Leo Pereira', 'ZAG'], ['Alex Sandro', 'LE'],
+      ['Jorginho', 'VOL'], ['Lucas Paqueta', 'MC'], ['Jorge Carrascal', 'MD'], ['Giorgian de Arrascaeta', 'MEI'], ['Samuel Lino', 'ME'], ['Pedro', 'ATA']],
+  },
+  {
+    baseId: 'palmeiras2026', id: 'palmeiras2026liberta', label: 'Palmeiras 2026 (Libertadores + finalista da Copa do Brasil)', boost: 5,
+    formation: '3-4-2-1-moderno',
+    xi: [['Carlos Miguel', 'GOL'], ['Gustavo Gomez', 'ZAG'], ['Murilo', 'ZAG'], ['Alexander Barboza', 'ZAG'],
+      ['Agustin Giay', 'MD'], ['Marlon Freitas', 'VOL'], ['Andreas Pereira', 'MC'], ['Joaquin Piquerez', 'ME'],
+      ['Jhon Arias', 'MEI'], ['Jose Manuel Lopez', 'MEI'], ['Vitor Roque', 'ATA']],
+  },
+  {
+    baseId: 'santos2026', id: 'santos2026neymar', label: 'Santos 2026 (Neymar e amigos)', boost: 3,
+    formation: '4-2-3-1-ofensivo',
+    xi: [['Diogenes', 'GOL'], ['Rodinei', 'LD'], ['Willian Arao', 'ZAG'], ['Lucas Verissimo', 'ZAG'], ['Luan Peres', 'LE'],
+      ['Gustavinho', 'VOL'], ['Arthur Melo', 'MC'], ['Gabriel Bontempo', 'MD'], ['Neymar', 'MEI'], ['Everton', 'ME'], ['Gabriel Barbosa', 'ATA']],
+  },
 ];
+
 // Os 11 primeiros do elenco são os titulares (convenção dos times
-// históricos: página do time, times prontos). O elenco de 2026 vem por
-// posição, então o XI da lenda é montado aqui: 4-2-3-1 com o melhor OVR de
-// cada vaga (posição principal primeiro; se faltar, quem também joga ali).
-const XI_SLOTS = ['GOL', 'LD', 'ZAG', 'ZAG', 'LE', 'VOL', ['MC', 'VOL'], 'MEI', 'PE', 'PD', 'ATA'];
-function startersFirst(players) {
+// históricos: motor da IA, página do time, times prontos).
+function withFixedXi(players, xi) {
   const used = new Set();
-  const best = (filter) => players
-    .map((p, i) => ({ p, i }))
-    .filter(({ p, i }) => !used.has(i) && filter(p))
-    .sort((a, b) => b.p.ovr - a.p.ovr)[0];
-  const xi = XI_SLOTS.map(slot => {
-    const opts = Array.isArray(slot) ? slot : [slot];
-    const pick = best(p => opts.includes(p.pos[0])) || best(p => p.pos.some(x => opts.includes(x)));
-    if (pick) used.add(pick.i);
-    return pick?.p;
-  }).filter(Boolean);
-  return [...xi, ...players.filter((_, i) => !used.has(i))];
+  const starters = xi.map(([name, role]) => {
+    const i = players.findIndex((p, j) => !used.has(j) && p.name === name);
+    if (i < 0) throw new Error(`Lenda 2026: jogador ${name} não está no elenco`);
+    used.add(i);
+    const p = players[i];
+    return { ...p, pos: [role, ...p.pos.filter(x => x !== role)] };
+  });
+  return [...starters, ...players.filter((_, i) => !used.has(i))];
 }
+
 for (const l of LEGENDS_2026) {
   const base = TEAMS.find(t => t.id === l.baseId);
   if (!base) continue;
+  const boosted = base.players.map(p => ({ ...p, ovr: Math.min(99, p.ovr + l.boost) }));
   TEAMS.push({
     ...base,
     id: l.id,
     label: l.label,
     legend: true,
-    players: startersFirst(base.players.map(p => ({ ...p, ovr: Math.min(99, p.ovr + l.boost) }))),
+    formation: l.formation,
+    players: withFixedXi(boosted, l.xi),
   });
 }
 
