@@ -1,15 +1,31 @@
 /* Campo da Seleção da Rodada (components/football/SelectionPitch.jsx) */
 .fb-sp { width: 100%; }
-.fb-sp-pill { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 7px; background: #FBF9F4; color: #0F1F17; border-radius: 999px; padding: 4px 9px 4px 4px; box-shadow: 0 6px 14px rgba(0,0,0,.25); white-space: nowrap; font-size: 12.5px; font-weight: 500; font-family: var(--font-body); z-index: 1; }
-.fb-sp-pill.fb-sp-gold { background: var(--gold); color: #fff; z-index: 2; }
-.fb-sp-dot { width: 24px; height: 24px; border-radius: 50%; background: #fff; display: grid; place-items: center; overflow: hidden; flex-shrink: 0; font-family: var(--font-mono); font-size: 8.5px; color: var(--green); }
-.fb-sp-dot img { width: 18px; height: 18px; object-fit: contain; }
-.fb-sp-n { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.fb-sp-r { font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: #1F7A4D; background: #E3F0E8; border-radius: 6px; padding: 2px 6px; flex-shrink: 0; }
-.fb-sp-gold .fb-sp-r { background: #fff; color: #7A5B1C; }
-/* Cartão vertical (linha apertada): escudo + nota em cima, nome embaixo. */
-.fb-sp-pill.fb-sp-v { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 3px 5px; border-radius: 12px; padding: 5px 7px 6px; }
-.fb-sp-v .fb-sp-n { grid-column: 1 / -1; grid-row: 2; justify-self: center; font-size: 11.5px; line-height: 1.15; font-weight: 600; text-align: center; }
+/* Card do jogador: --x é o centro horizontal; o clamp segura o card inteiro
+   dentro do campo em qualquer largura. */
+.fb-sp-card {
+  --w: 96px;
+  position: absolute;
+  left: clamp(calc(var(--w) / 2 + 4px), var(--x), calc(100% - var(--w) / 2 - 4px));
+  transform: translate(-50%, -50%);
+  width: var(--w);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px 5px 6px;
+  background: #FBF9F4;
+  color: #0F1F17;
+  border-radius: 10px;
+  box-shadow: 0 6px 14px rgba(0,0,0,.28);
+  font-family: var(--font-body);
+  z-index: 1;
+}
+.fb-sp-card.fb-sp-gold { background: linear-gradient(160deg, #D9B35E, #B8913F); color: #fff; z-index: 2; }
+.fb-sp-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.fb-sp-dot { width: 22px; height: 22px; border-radius: 50%; background: #fff; display: grid; place-items: center; overflow: hidden; flex-shrink: 0; font-family: var(--font-mono); font-size: 8px; color: var(--green); box-shadow: 0 0 0 1px rgba(15,31,23,.08); }
+.fb-sp-dot img { width: 17px; height: 17px; object-fit: contain; }
+.fb-sp-ovr { font-family: var(--font-mono); font-size: 13px; font-weight: 700; line-height: 1; color: var(--green); }
+.fb-sp-gold .fb-sp-ovr { color: #fff; }
+.fb-sp-n { display: block; font-size: 11px; font-weight: 600; line-height: 1.2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.2px; }
 
 .fb-sp-k { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: #F6EEDB; }
 .fb-sp-craque { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px 18px; border: none; border-radius: 18px; background: linear-gradient(135deg, #8A6A24, #C29A45); color: #fff; text-align: left; font-family: var(--font-body); }
@@ -26,10 +42,11 @@ button.fb-sp-craque:focus-visible { outline: 2px solid var(--gold); outline-offs
 .fb-sp-cq-r span { background: #fff; color: #7A5B1C; border-radius: 999px; padding: 2px 9px; font-size: 11.5px; font-weight: 600; }
 
 @media (max-width: 560px) {
-  .fb-sp-pill { font-size: 11px; gap: 5px; padding: 3px 7px 3px 3px; }
-  .fb-sp-dot { width: 20px; height: 20px; }
-  .fb-sp-dot img { width: 15px; height: 15px; }
-  .fb-sp-r { font-size: 10px; padding: 1px 4px; }
+  .fb-sp-card { --w: 84px; padding: 4px 4px 5px; gap: 3px; border-radius: 9px; }
+  .fb-sp-dot { width: 19px; height: 19px; }
+  .fb-sp-dot img { width: 14px; height: 14px; }
+  .fb-sp-ovr { font-size: 12px; }
+  .fb-sp-n { font-size: 10px; letter-spacing: -0.3px; }
   .fb-sp-cq-txt b { font-size: 20px; }
   .fb-sp-cq-r b { font-size: 30px; }
 }
