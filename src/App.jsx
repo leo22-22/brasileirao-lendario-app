@@ -26,6 +26,7 @@ import { buildLeaderboards } from './lib/leaders.js';
 import { teamInk, readableOn, textOn } from './lib/color.js';
 import { FIRST_YEAR, LAST_YEAR } from './lib/eras.js';
 import './styles/newgame.css';
+import './styles/penalty.css';
 import { ReadyMadeTeamModal } from './game/ReadyMadeTeamModal.jsx';
 import { CustomFormationModal } from './game/CustomFormationModal.jsx';
 import { SquadReadyScreen } from './game/SquadReadyScreen.jsx';
@@ -11067,27 +11068,29 @@ function PenaltyModal({ penaltyPhase, onDismiss, myTeamColor, auto = false }) {
 
   const clearT = () => { if (tiRef.current) clearTimeout(tiRef.current); };
 
+  // `kind` e `side` só servem pro desenho do gol (onde a bola vai parar).
   const getResultText = (scored, isMine) => {
-    if (scored) return isMine ? 'GOOOOOL!' : 'GOL';
+    if (scored) return { text: isMine ? 'GOOOOOL!' : 'GOL', kind: 'goal' };
     const r = Math.random();
     // Quem defende é sempre o goleiro do OUTRO lado de quem está cobrando —
     // se sou eu cobrando, quem pode ter defendido é o goleiro adversário, e
     // vice-versa (antes o goleiro citado era sempre o mesmo, do lado errado).
-    if (r < 0.35) return `DEFENDE O ${isMine ? oppGkName : myGkName}!`;
-    if (r < 0.65) return isMine ? 'ISOLOOOOU!' : 'ISOLOU';
-    return isMine ? 'ERROOOOU!' : 'ERROU';
+    if (r < 0.35) return { text: `DEFENDE O ${isMine ? oppGkName : myGkName}!`, kind: 'save' };
+    if (r < 0.65) return { text: isMine ? 'ISOLOOOOU!' : 'ISOLOU', kind: 'over' };
+    return { text: isMine ? 'ERROOOOU!' : 'ERROU', kind: 'wide' };
   };
 
   const resolveKick = (taker) => {
     if (!currentKickPair) { advanceKick(null); return; }
     const scored = isHomeKick ? currentKickPair.a : currentKickPair.b;
-    const resultText = getResultText(scored, isMyKick);
+    const { text: resultText, kind } = getResultText(scored, isMyKick);
+    const side = ['l', 'r', 'c'][Math.floor(Math.random() * (kind === 'wide' ? 2 : 3))];
     const newMy = isMyKick ? myGoals + (scored ? 1 : 0) : myGoals;
     const newOp = !isMyKick ? opGoals + (scored ? 1 : 0) : opGoals;
     const newMyK = isMyKick ? [...myKickResults, { scored, name: taker }] : myKickResults;
     const newOpK = !isMyKick ? [...opKickResults, { scored }] : opKickResults;
     hapticPulse(scored ? (isMyKick ? HAPTIC.goal : HAPTIC.concede) : HAPTIC.penaltyMiss);
-    setInner(p => ({ ...p, phase: 'result', takerName: taker, lastResult: { scored, scorer: taker, isMyKick, resultText }, myGoals: newMy, opGoals: newOp, myKickResults: newMyK, opKickResults: newOpK }));
+    setInner(p => ({ ...p, phase: 'result', takerName: taker, lastResult: { scored, scorer: taker, isMyKick, resultText, kind, side }, myGoals: newMy, opGoals: newOp, myKickResults: newMyK, opKickResults: newOpK }));
     clearT();
     tiRef.current = setTimeout(() => advanceKick({ myGoals: newMy, opGoals: newOp, myK: newMyK, opK: newOpK }), 2200);
   };
@@ -11169,146 +11172,188 @@ function PenaltyModal({ penaltyPhase, onDismiss, myTeamColor, auto = false }) {
     return () => clearTimeout(t);
   }, [auto, inner.phase, onDismiss]);
 
-  const startKickersName = () => {
-    if (inner.phase !== 'pick') return null;
-    const availablePlayers = availableKickers();
-    if (auto) {
-      return (
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: 12, color: mc, marginBottom: 6, letterSpacing: 1, textTransform: 'uppercase', fontWeight: 700 }}>{myTeamLabel}</div>
-          <div>Escolhendo o cobrador...</div>
-        </div>
-      );
-    }
+  const availablePlayers = phase === 'pick' ? availableKickers() : [];
+  const bestKickerName = availablePlayers.length
+    ? availablePlayers.reduce((a, b) => ((b.ovr || 0) > (a.ovr || 0) ? b : a), availablePlayers[0]).name
+    : null;
+
+  const isSuddenDeath = kicks[pairIdx]?.suddenDeath;
+  const regulationKicks = kicks.filter(k => !k.suddenDeath).length || 5;
+  const kickLive = phase !== 'done' && phase !== 'result';
+
+  // Bolinhas: 5 slots fixos (ou mais, na morte súbita). O próximo slot do
+  // time que vai bater fica destacado em dourado.
+  const renderKickDots = (results, isActive, right = false) => {
+    const total = Math.max(Math.max(5, regulationKicks), results.length + (isActive && kickLive ? 1 : 0));
     return (
-      <div style={{ maxHeight: 220, overflowY: 'auto' }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: mc, marginBottom: 8, letterSpacing: 1, textTransform: 'uppercase' }}>Escolha o cobrador</div>
-        {availablePlayers.map((p, i) => (
-          <button key={i} onClick={() => startCountdown(p.name)} style={{
-            display: 'block', width: '100%', textAlign: 'left', padding: '7px 10px',
-            background: 'var(--surface)', border: '1px solid var(--line-strong)',
-            borderRadius: 7, color: 'var(--ink)', fontFamily: 'var(--font-mono)',
-            fontSize: 12, cursor: 'pointer', marginBottom: 4,
-          }}>
-            {p.name} <span style={{ color: 'var(--muted)', fontSize: 10 }}>{(p.pos || []).join('/')}</span>
-          </button>
-        ))}
+      <div className={`pk-dots${right ? ' is-right' : ''}`}>
+        {Array.from({ length: total }, (_, i) => {
+          const r = results[i];
+          const cls = r ? (r.scored ? 'is-goal' : 'is-miss') : (isActive && kickLive && i === results.length ? 'is-next' : '');
+          return (
+            <span key={i} className={`pk-dot ${cls}`} aria-label={r ? (r.scored ? 'convertido' : 'perdido') : 'a cobrar'}>
+              {r ? (r.scored ? '✓' : '✕') : ''}
+            </span>
+          );
+        })}
       </div>
     );
   };
 
-  const renderKickDots = (results, isMe) => (
-    <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-      {results.map((r, i) => (
-        <span key={i} aria-label={r.scored ? 'convertido' : 'perdido'} style={{ width: 12, height: 12, borderRadius: '50%', display: 'inline-block', background: r.scored ? 'var(--success)' : 'var(--danger)' }} />
-      ))}
-    </div>
-  );
+  // Desenho do gol: bola na marca durante a escolha/contagem; no resultado ela
+  // vai pro canto (gol), pra luva do goleiro (defesa), por cima ou pra fora.
+  const renderGoal = () => {
+    const res = phase === 'result' ? lastResult : null;
+    const side = res?.side || 'c';
+    const dir = side === 'l' ? -1 : side === 'r' ? 1 : 0;
+    let ball = [0, 0];
+    let keeper = 'translate(0px, 0px) rotate(0deg)';
+    if (res) {
+      if (res.kind === 'goal') {
+        ball = [dir * 78, -74];
+        const kDir = dir === 0 ? 1 : -dir; // goleiro vai pro lado errado
+        keeper = `translate(${kDir * 48}px, -6px) rotate(${kDir * 70}deg)`;
+      } else if (res.kind === 'save') {
+        ball = [dir * 52, -58];
+        keeper = dir === 0 ? 'translate(0px, -10px) rotate(0deg)' : `translate(${dir * 46}px, -6px) rotate(${dir * 70}deg)`;
+      } else if (res.kind === 'over') {
+        ball = [dir * 40, -116];
+        keeper = 'translate(0px, -8px) rotate(0deg)';
+      } else {
+        ball = [(dir || 1) * 134, -64];
+        keeper = `translate(${-(dir || 1) * 30}px, -4px) rotate(${-(dir || 1) * 40}deg)`;
+      }
+    }
+    const netLines = [];
+    for (let x = 52; x < 250; x += 14) netLines.push(<line key={`v${x}`} x1={x} y1={22} x2={x} y2={100} />);
+    for (let y = 34; y < 100; y += 12) netLines.push(<line key={`h${y}`} x1={42} y1={y} x2={258} y2={y} />);
+    return (
+      <svg className="pk-goal" viewBox="0 0 300 132" aria-hidden="true">
+        <line x1={0} y1={100} x2={300} y2={100} stroke="rgba(251,249,244,0.25)" strokeWidth={1.5} />
+        <g stroke="rgba(251,249,244,0.16)" strokeWidth={1}>{netLines}</g>
+        <path d="M40 100 V20 H260 V100" fill="none" stroke="#FBF9F4" strokeWidth={5} strokeLinejoin="round" />
+        <g className="pk-keeper" style={{ transform: keeper, transformBox: 'fill-box', transformOrigin: '50% 100%' }}>
+          <rect x={141} y={66} width={18} height={30} rx={6} fill="var(--gold)" />
+          <circle cx={150} cy={58} r={7} fill="#E8C9A0" />
+          <rect x={128} y={68} width={13} height={6} rx={3} fill="var(--gold)" />
+          <rect x={159} y={68} width={13} height={6} rx={3} fill="var(--gold)" />
+        </g>
+        <circle cx={150} cy={122} r={2.5} fill="rgba(251,249,244,0.55)" />
+        <g className="pk-ball" style={{ transform: `translate(${ball[0]}px, ${ball[1]}px)` }}>
+          <circle cx={150} cy={116} r={7} fill="#fff" stroke="#0F1F17" strokeWidth={1.2} />
+          <path d="M150 112.5 l3 2.2 -1.1 3.5 h-3.8 l-1.1 -3.5 z" fill="#0F1F17" />
+        </g>
+      </svg>
+    );
+  };
 
-  const isSuddenDeath = kicks[pairIdx]?.suddenDeath;
+  const leftActive = kickLive && isMyKick;
+  const rightActive = kickLive && !isMyKick;
+  const roundLabel = isSuddenDeath ? 'Morte súbita' : `Cobrança ${Math.min(pairIdx + 1, regulationKicks)} de ${regulationKicks}`;
 
   return (
     <Layer>
-    <div style={{
-      position: 'fixed', inset: 0, zIndex: 'var(--z-modal)',
-      background: 'var(--surface)',
-      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-      padding: '20px 16px',
-    }}>
-      {/* Header */}
-      <div style={{ fontFamily: 'var(--font-serif)', fontSize: 22, fontWeight: 700, color: 'var(--ink)', marginBottom: 4, textAlign: 'center' }}>
-        Disputa de Pênaltis
-        {isSuddenDeath && <span style={{ fontSize: 12, color: 'var(--danger)', marginLeft: 8 }}>MORTE SÚBITA</span>}
-      </div>
-
-      {/* Score */}
-      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 28, fontWeight: 700, color: mc, marginBottom: 16, letterSpacing: 2 }}>
-        {myGoals} – {opGoals}
-      </div>
-
-      {/* Team labels with kick dots */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', maxWidth: 400, marginBottom: 16 }}>
-        <div style={{ textAlign: 'left' }}>
-          <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 4 }}>{myTeamLabel}</div>
-          {renderKickDots(myKickResults, true)}
-        </div>
-        <div style={{ textAlign: 'right' }}>
-          <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 4 }}>{oppTeamLabel}</div>
-          {renderKickDots(opKickResults, false)}
-        </div>
-      </div>
-
-      {/* Main interaction area */}
-      <div style={{
-        width: '100%', maxWidth: 400,
-        background: 'var(--surface)', borderRadius: 14,
-        padding: '18px 16px', minHeight: 140,
-        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-      }}>
-        {phase === 'pick' && startKickersName()}
-
-        {(phase === 'auto_kick') && (
-          <div style={{ textAlign: 'center', fontSize: 14, color: 'var(--ink-2)' }}>
-            <div style={{ fontSize: 11, color: mc, marginBottom: 6 }}>{oppTeamLabel}</div>
-            <div>Preparando cobrança...</div>
+    <div className="pk-screen" role="dialog" aria-modal="true" aria-label="Disputa de pênaltis">
+      <div className="pk-wrap">
+        {/* Placar */}
+        <div className="pk-board on-dark">
+          <div className="pk-board-top">
+            <span className="pk-title">Disputa de Pênaltis</span>
+            {isSuddenDeath && phase !== 'done' && <span className="pk-sd-tag">MORTE SÚBITA</span>}
           </div>
-        )}
-
-        {phase === 'countdown' && (
-          <div style={{ textAlign: 'center' }}>
-            {takerName && takerName !== 'auto' && (
-              <div style={{ fontSize: 13, color: mc, marginBottom: 12, fontWeight: 700 }}>{takerName}</div>
-            )}
-            {takerName === 'auto' && (
-              <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 12 }}>{oppTeamLabel}</div>
-            )}
-            <div style={{
-              fontSize: countdown === 1 ? 72 : countdown === 2 ? 64 : 56,
-              fontFamily: 'var(--font-serif)', fontWeight: 700,
-              color: countdown === 1 ? 'var(--danger)' : countdown === 2 ? 'var(--gold-ink)' : 'var(--ink)',
-              lineHeight: 1, transition: 'font-size 0.15s',
-            }}>{countdown}</div>
+          <div className="pk-names">
+            <div className={`pk-team-name${leftActive ? ' is-active' : ''}`} title={myTeamLabel}><span className="pk-you">VOCÊ</span>{myTeamLabel}</div>
+            <div className={`pk-team-name is-right${rightActive ? ' is-active' : ''}`} title={oppTeamLabel}>{oppTeamLabel}</div>
           </div>
-        )}
-
-        {phase === 'result' && lastResult && (
-          <div style={{ textAlign: 'center' }}>
-            <div style={{
-              fontSize: lastResult.scored ? 28 : 22, fontWeight: 700,
-              color: lastResult.scored && lastResult.isMyKick ? 'var(--success)'
-                : !lastResult.scored && !lastResult.isMyKick ? 'var(--success)' : 'var(--danger)',
-              fontFamily: 'var(--font-serif)',
-              marginBottom: 6,
-            }}>{lastResult.resultText}</div>
-            {lastResult.scorer && lastResult.scorer !== 'auto' && (
-              <div style={{ fontSize: 12, color: 'var(--muted)' }}>{lastResult.scorer}</div>
-            )}
-          </div>
-        )}
-
-        {phase === 'done' && (
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: 22, fontWeight: 700, color: mc, fontFamily: 'var(--font-serif)', marginBottom: 8 }}>
-              {winner === '__myteam__' ? 'Classificado nos pênaltis!' : 'Eliminado nos pênaltis'}
+          <div className="pk-score">
+            {renderKickDots(myKickResults, leftActive)}
+            <div className="pk-nums" aria-label={`Placar ${myGoals} a ${opGoals}`}>
+              <span>{myGoals}</span><span className="pk-sep">–</span><span>{opGoals}</span>
             </div>
-            <div style={{ fontSize: 14, color: 'var(--ink-2)', marginBottom: 16 }}>
-              {myTeamLabel} {myGoals} × {opGoals} {oppTeamLabel}
-            </div>
-            <button onClick={onDismiss} style={{
-              fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700,
-              padding: '10px 28px', borderRadius: 10, border: 'none',
-              background: mc, color: '#fff', cursor: 'pointer',
-            }}>Continuar →</button>
+            {renderKickDots(opKickResults, rightActive, true)}
           </div>
-        )}
-      </div>
-
-      {/* Round indicator */}
-      {phase !== 'done' && (
-        <div style={{ marginTop: 12, fontSize: 11, color: 'var(--muted)', fontFamily: 'var(--font-mono)' }}>
-          {isSuddenDeath ? 'MORTE SÚBITA' : `Cobrança ${pairIdx + 1} de ${kicks.length}`} · {isMyKick ? myTeamLabel : oppTeamLabel}
+          {phase !== 'done' && renderGoal()}
         </div>
-      )}
+
+        {/* Painel de ação */}
+        <div className="pk-panel" aria-live="polite">
+          {phase === 'pick' && (auto ? (
+            <div className="pk-center pk-waiting">
+              <div className="pk-who">{myTeamLabel}</div>
+              <div>Escolhendo o cobrador...</div>
+            </div>
+          ) : (
+            <>
+              <div className="pk-status">
+                <span className="pk-status-label">Escolha o cobrador</span>
+                <span className="pk-status-round">{roundLabel}</span>
+              </div>
+              <div className="pk-kickers">
+                {availablePlayers.map((p, i) => (
+                  <button
+                    key={`${p.name}-${i}`}
+                    type="button"
+                    className={`pk-kicker${p.name === bestKickerName ? ' is-best' : ''}`}
+                    onClick={() => startCountdown(p.name)}
+                  >
+                    <span className="pk-kicker-info">
+                      <span className="pk-kicker-name" style={{ display: 'block' }}>{p.name}</span>
+                      <span className="pk-kicker-pos" style={{ display: 'block' }}>{(p.pos || []).join(' / ')}</span>
+                    </span>
+                    {p.ovr != null && <span className="pk-kicker-ovr">{p.ovr}</span>}
+                  </button>
+                ))}
+              </div>
+            </>
+          ))}
+
+          {phase === 'auto_kick' && (
+            <div className="pk-center pk-waiting">
+              <div className="pk-who">{oppTeamLabel}</div>
+              <div>Preparando cobrança...</div>
+            </div>
+          )}
+
+          {phase === 'countdown' && (
+            <div className="pk-center">
+              <div className="pk-taker">
+                {takerName && takerName !== 'auto' ? takerName : oppTeamLabel}
+              </div>
+              <div key={countdown} className={`pk-count is-${countdown}`}>{countdown}</div>
+            </div>
+          )}
+
+          {phase === 'result' && lastResult && (
+            <div className="pk-center">
+              <div className={`pk-result ${lastResult.scored === lastResult.isMyKick ? 'is-good' : 'is-bad'}`}>
+                {lastResult.resultText}
+              </div>
+              <div className="pk-result-sub">
+                {lastResult.scorer && lastResult.scorer !== 'auto' ? lastResult.scorer : oppTeamLabel}
+              </div>
+            </div>
+          )}
+
+          {phase === 'done' && (
+            <div className="pk-center">
+              <span className={`pk-final-badge ${winner === '__myteam__' ? 'is-win' : 'is-loss'}`}>
+                {winner === '__myteam__' ? 'Classificado' : 'Eliminado'}
+              </span>
+              <div className="pk-final-title">
+                {winner === '__myteam__' ? 'Classificado nos pênaltis!' : 'Eliminado nos pênaltis'}
+              </div>
+              <div className="pk-final-line">{myTeamLabel} {myGoals} × {opGoals} {oppTeamLabel}</div>
+              <button type="button" className="pk-btn" onClick={onDismiss}>Continuar →</button>
+            </div>
+          )}
+
+          {(phase === 'auto_kick' || phase === 'countdown' || phase === 'result') && (
+            <div className="pk-status-round pk-center" style={{ marginTop: 12 }}>
+              {roundLabel} · {isMyKick ? myTeamLabel : oppTeamLabel}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
     </Layer>
   );
@@ -11789,6 +11834,12 @@ function RankingPage({ onBack, myUsername, myTeamColor }) {
 // visto (guardado em localStorage). Atualize essa lista a cada leva de
 // novidades relevante pro jogador (não precisa registrar todo commit interno).
 const WHATS_NEW = [
+  {
+    id: '2026-12-penaltis',
+    date: 'Dezembro de 2026',
+    title: 'Disputa de pênaltis de cara nova',
+    desc: 'A disputa de pênaltis ganhou placar com as cinco cobranças de cada lado, um gol desenhado onde dá pra ver a bola entrar no canto, parar na luva do goleiro ou ir pra fora, e a lista de cobradores em cards com o OVR de cada um, com o melhor batedor destacado.',
+  },
   {
     id: '2026-12-selecao-cbf',
     date: 'Dezembro de 2026',

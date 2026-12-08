@@ -1,0 +1,336 @@
+/* Disputa de pênaltis (PenaltyModal em App.jsx).
+   Placar e gol ficam numa ilha escura (.on-dark), o resto segue o tema creme. */
+
+.pk-screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background: var(--bg);
+  overflow-y: auto;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: clamp(16px, 7vh, 72px) 16px calc(24px + env(safe-area-inset-bottom));
+  font-family: var(--font-body);
+}
+
+.pk-wrap {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ---------- Placar ---------- */
+.pk-board {
+  background: var(--pitch);
+  background-image: linear-gradient(180deg, var(--green-2) 0%, var(--pitch) 55%, var(--pitch-2) 100%);
+  border-radius: 18px;
+  padding: 16px 16px 18px;
+  box-shadow: var(--shadow);
+  color: var(--on-dark);
+}
+
+.pk-board-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.pk-title {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.pk-sd-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+}
+
+.pk-names {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+.pk-names .is-right { text-align: right; }
+
+.pk-score {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+}
+.pk-score .is-right { justify-self: end; }
+
+.pk-team-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  opacity: 0.92;
+}
+.pk-team-name .pk-you {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 1px;
+  padding: 1px 5px;
+  margin-right: 5px;
+  border-radius: 4px;
+  background: var(--gold);
+  color: var(--green);
+  vertical-align: 1px;
+}
+
+.pk-team-name.is-active { opacity: 1; }
+
+.pk-nums {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.pk-nums .pk-sep { font-size: 22px; opacity: 0.45; }
+
+.pk-dots { display: flex; gap: 5px; flex-wrap: wrap; }
+.pk-dots.is-right { justify-content: flex-end; }
+
+.pk-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(251, 249, 244, 0.35);
+  display: inline-grid;
+  place-items: center;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+}
+.pk-dot.is-goal { background: #2E9E63; border-color: #2E9E63; }
+.pk-dot.is-miss { background: var(--danger); border-color: var(--danger); }
+.pk-dot.is-next { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(194, 154, 69, 0.25); }
+
+/* ---------- Gol (countdown / resultado) ---------- */
+.pk-goal {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  margin: 16px auto 0;
+  overflow: visible;
+}
+.pk-goal .pk-ball { transition: transform 0.45s cubic-bezier(.2, .8, .3, 1); }
+.pk-goal .pk-keeper { transition: transform 0.35s ease-out; }
+
+/* ---------- Painel de ação ---------- */
+.pk-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.pk-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.pk-status-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--gold-ink);
+}
+.pk-status-round {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.pk-kickers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  max-height: min(46vh, 340px);
+  overflow-y: auto;
+  padding: 2px;
+  margin: -2px;
+  scrollbar-width: thin;
+}
+@media (max-width: 360px) {
+  .pk-kickers { grid-template-columns: 1fr; }
+}
+
+.pk-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 10px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  transition: border-color 0.12s, background 0.12s, transform 0.08s;
+}
+.pk-kicker:hover { border-color: var(--gold); background: var(--gold-tint); }
+.pk-kicker:active { transform: scale(0.98); }
+.pk-kicker:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+.pk-kicker-info { min-width: 0; flex: 1; }
+.pk-kicker-name {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-kicker-pos {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 1px;
+}
+.pk-kicker-ovr {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  min-width: 30px;
+  text-align: center;
+  padding: 3px 5px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+.pk-kicker.is-best { border-color: var(--gold); }
+.pk-kicker.is-best .pk-kicker-ovr { background: var(--gold); color: var(--green); }
+
+.pk-center { text-align: center; }
+
+.pk-waiting {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.pk-waiting .pk-who {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.pk-count {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 64px;
+  line-height: 1;
+  color: var(--ink);
+  animation: pkPop 0.35s ease-out;
+}
+.pk-count.is-1 { color: var(--danger); }
+.pk-count.is-2 { color: var(--gold-ink); }
+
+.pk-taker {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+
+.pk-result {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1.1;
+  margin-bottom: 6px;
+  animation: pkPop 0.35s ease-out;
+}
+.pk-result.is-good { color: var(--success); }
+.pk-result.is-bad { color: var(--danger); }
+.pk-result-sub { font-size: 13px; color: var(--muted); }
+
+.pk-final-badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 4px 9px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+.pk-final-badge.is-win { background: var(--success-soft); color: var(--success); }
+.pk-final-badge.is-loss { background: var(--danger-soft); color: var(--danger); }
+
+.pk-final-title {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.pk-final-line {
+  font-size: 13.5px;
+  color: var(--ink-2);
+  margin-bottom: 18px;
+}
+
+.pk-btn {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 46px;
+  padding: 0 30px;
+  border-radius: 12px;
+  border: none;
+  background: var(--green);
+  color: var(--on-dark);
+  cursor: pointer;
+}
+.pk-btn:hover { background: var(--green-2); }
+.pk-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+@keyframes pkPop {
+  from { opacity: 0; transform: scale(0.8); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-count, .pk-result { animation: none; }
+  .pk-goal .pk-ball, .pk-goal .pk-keeper { transition: none; }
+}
