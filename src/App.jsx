@@ -9500,7 +9500,7 @@ function MultiLobby({ gameMode, onSetGameMode, myTeamName, myTeamColor, myTeamLo
             {
               // Duelo 1x1: só os 2 times da sala, ida e volta, agregado decide
               // (empate vai pros pênaltis).
-              id: 'duelo', label: 'Duelo 1x1', sub: '2 jogadores · ida e volta · agregado decide', trophy: '1×1', span2: true,
+              id: 'duelo', label: 'Duelo 1x1', sub: '2 jogadores · ida e volta · empate vai pros pênaltis', trophy: '1×1', span2: true,
             },
           ].map(m => (
             <button
@@ -9844,7 +9844,7 @@ function RoomScreen({ roomCode, roomData, myId, isLeader, myTeamName, myTeamColo
 // Partida rápida — modos e espera (Brasileirão e Copa esperam 1 minuto).
 const QUICK_WAIT_MS = 60_000;
 const QUICK_MODES = [
-  { id: 'duelo', label: 'X1', sub: '2 jogadores', desc: 'Duelo 1x1: começa assim que aparecer um adversário. Ida e volta, o agregado decide.' },
+  { id: 'duelo', label: 'X1', sub: '2 jogadores', desc: 'Duelo 1x1: começa assim que aparecer um adversário. Ida e volta; se empatar no agregado, decide nos pênaltis.' },
   { id: 'serieab', label: 'Brasileirão', sub: 'até 20', desc: 'A sala espera 1 minuto por mais gente (até 20). Depois começa sozinha e a IA completa as vagas.' },
   { id: 'copa', label: 'Copa', sub: 'até 32', desc: 'Copa do Brasil: a sala espera 1 minuto por mais gente (até 32). Depois começa sozinha e a IA completa a chave.' },
 ];
