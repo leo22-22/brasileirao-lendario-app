@@ -172,7 +172,7 @@ export function SelectionPitch({ players, lineTopPct, className = '', ariaLabel 
 }
 
 // Faixa dourada do craque da rodada (card da home e modal).
-export function CraqueStrip({ craque, as: As = 'div', onClick }) {
+export function CraqueStrip({ craque, as: As = 'div', onClick, kicker = 'Craque da rodada · Sofascore' }) {
   if (!craque) return null;
   return (
     <As type={As === 'button' ? 'button' : undefined} className="fb-sp-craque" onClick={onClick}>
@@ -181,7 +181,7 @@ export function CraqueStrip({ craque, as: As = 'div', onClick }) {
         {craque.team && CLUB_LOGOS[craque.team.club] ? <img src={CLUB_LOGOS[craque.team.club]} alt="" /> : craque.abbr}
       </span>
       <span className="fb-sp-cq-txt">
-        <span className="fb-sp-k">Craque da rodada · Sofascore</span>
+        <span className="fb-sp-k">{kicker}</span>
         <b>{displayName(craque.name)}</b>
         <small>{[craque.team ? displayName(craque.team.club) : null, craque.posLabel].filter(Boolean).join(' · ')}</small>
       </span>

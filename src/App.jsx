@@ -363,26 +363,36 @@ const WEEKLY_TEAMS = [
     ],
   },
   {
-    // Sofascore, 4-2-3-1 (widget round 31393, publicado em 3/12).
-    round: 38,
-    label: '38ª Rodada',
-    sourceLabel: 'Notas Sofascore',
+    // Seleção oficial do Brasileirão 2026 pela CBF (Prêmio Brasileirão,
+    // 3/12/2026) — substituiu a da 38ª rodada a pedido do usuário. Sem notas
+    // (não é por rodada) e com +5 de OVR pra todos os 11, craque incluído.
+    round: 'season',
+    label: 'Temporada 2026',
+    title: 'Seleção do Brasileirão 2026',
+    kicker: 'Prêmio Brasileirão 2026 · CBF',
+    craqueKicker: 'Craque do Brasileirão · CBF',
+    sourceNote: 'Seleção oficial do Prêmio Brasileirão 2026 · fonte: CBF',
+    navLabel: 'Temporada',
+    bonus: 5,
     players: [
-      { teamId: 'chapecoense2026', name: 'Matheus Aurelio', posLabel: 'Goleiro', rating: 9.5 },
-      { teamId: 'bragantino2026', name: 'Juninho Capixaba', posLabel: 'Lateral-Esquerdo', rating: 8.6 },
-      { teamId: 'chapecoense2026', name: 'Kauan Faria', posLabel: 'Zagueiro', rating: 8.0 },
-      { teamId: 'vasco2026', name: 'Robert Renan', posLabel: 'Zagueiro', rating: 8.1 },
-      { teamId: 'chapecoense2026', name: 'Heitor', posLabel: 'Lateral-Direito', rating: 8.2 },
-      { teamId: 'flamengo2026', name: 'Jorginho', posLabel: 'Volante', rating: 8.0 },
-      { teamId: 'bragantino2026', name: 'Fabinho', posLabel: 'Volante', rating: 8.2 },
-      { teamId: 'santos2026', name: 'Everton', posLabel: 'Meia-Esquerda', craque: true, rating: 10 },
-      { teamId: 'flamengo2026', name: 'Giorgian de Arrascaeta', posLabel: 'Meia', rating: 8.2 },
-      { teamId: 'corinthians2026', name: 'Kaio Cesar', posLabel: 'Meia-Direita', rating: 8.7 },
-      { teamId: 'cruzeiro2026', name: 'Kaio Jorge', posLabel: 'Atacante', rating: 8.5 },
+      { teamId: 'gremio2026', name: 'Weverton', posLabel: 'Goleiro' },
+      { teamId: 'palmeiras2026', name: 'Agustin Giay', posLabel: 'Lateral-Direito' },
+      { teamId: 'palmeiras2026', name: 'Gustavo Gomez', posLabel: 'Zagueiro' },
+      { teamId: 'flamengo2026', name: 'Leo Pereira', posLabel: 'Zagueiro' },
+      { teamId: 'bahia2026', name: 'Luciano Juba', posLabel: 'Lateral-Esquerdo' },
+      { teamId: 'palmeiras2026', name: 'Marlon Freitas', posLabel: 'Volante' },
+      { teamId: 'flamengo2026', name: 'Jorginho', posLabel: 'Volante' },
+      { teamId: 'flamengo2026', name: 'Giorgian de Arrascaeta', posLabel: 'Meia' },
+      { teamId: 'cruzeiro2026', name: 'Matheus Pereira', posLabel: 'Meia' },
+      { teamId: 'flamengo2026', name: 'Samuel Lino', posLabel: 'Atacante', craque: true },
+      { teamId: 'athleticopr2026', name: 'Kevin Viveros', posLabel: 'Atacante' },
     ],
   },
 ];
 const WEEKLY_TEAM_OF_THE_WEEK = WEEKLY_TEAMS[WEEKLY_TEAMS.length - 1];
+// Título exibido: entradas de rodada viram "Seleção da 37ª Rodada"; a da
+// temporada (CBF) traz o próprio `title`.
+const weeklyTitle = (w) => w.title || `Seleção da ${w.label}`;
 
 // Aplica o bônus (+3, +5 pro craque) direto nos objetos de TEAMS, uma vez,
 // no carregamento do módulo — dali em diante todo mundo que lê `player.ovr`
@@ -395,9 +405,11 @@ WEEKLY_TEAM_OF_THE_WEEK.players.forEach(wp => {
   const player = team?.players.find(p => p.name === wp.name);
   wp.team = team; // guardado pra exibir escudo/nome do clube na tela da Seleção da Semana sem procurar de novo
   if (!player) return;
-  const bonus = wp.craque ? 5 : 3;
+  // `bonus` na entrada (seleção da temporada) vale pra todos os 11.
+  const bonus = WEEKLY_TEAM_OF_THE_WEEK.bonus ?? (wp.craque ? 5 : 3);
   player.ovr = Math.min(99, player.ovr + bonus);
   player.weeklyBoost = bonus;
+  player.weeklyCraque = !!wp.craque;
   wp.player = player; // referência direta ao jogador (já com o OVR + bônus)
 });
 
@@ -10152,7 +10164,7 @@ function Pitch({ pitch, pitchSlots, highlightSlots = [], previewSlots = [], onCl
           // "dá pra clicar"), então excluí-lo aqui deixava o anel dourado
           // nunca aparecer no uso normal da tela.
           const weeklyRing = occupant?.weeklyBoost && !isDropTarget && !isHighlighted
-            ? (occupant.weeklyBoost === 5 ? '#ffd700' : '#d4a23c')
+            ? (occupant.weeklyCraque ? '#ffd700' : '#d4a23c')
             : null;
           const borderColor = isDropTarget
             ? '2.5px solid #7fd99a'
@@ -10825,7 +10837,7 @@ function Draft({ onBack, rolledTeam, isRolling, rollingPreview, pitch, pitchSlot
           {shown.map(({ p, canPick, field, bench, blocked }) => {
             const isSelected = selectedPlayer?.name === p.name;
             const fit = field.length ? `Vaga de ${field.join(' ou ')}${bench ? ' ou banco' : ''}` : bench ? 'Só banco' : blocked ? 'Fora do esquema' : 'Sem vaga livre';
-            const weekly = p.weeklyBoost ? `${p.weeklyBoost === 5 ? 'Craque' : 'Seleção'} da ${WEEKLY_TEAM_OF_THE_WEEK.label}, +${p.weeklyBoost} de OVR` : null;
+            const weekly = p.weeklyBoost ? `${p.weeklyCraque ? `Craque · ${weeklyTitle(WEEKLY_TEAM_OF_THE_WEEK)}` : weeklyTitle(WEEKLY_TEAM_OF_THE_WEEK)}, +${p.weeklyBoost} de OVR` : null;
             return (
               <button
                 key={p.name} type="button"
@@ -11777,6 +11789,12 @@ function RankingPage({ onBack, myUsername, myTeamColor }) {
 // visto (guardado em localStorage). Atualize essa lista a cada leva de
 // novidades relevante pro jogador (não precisa registrar todo commit interno).
 const WHATS_NEW = [
+  {
+    id: '2026-12-selecao-cbf',
+    date: 'Dezembro de 2026',
+    title: 'Seleção do Brasileirão 2026 da CBF',
+    desc: 'A Seleção da 38ª rodada deu lugar à seleção oficial do campeonato, escolhida pela CBF no Prêmio Brasileirão: Weverton; Giay, Gustavo Gómez, Léo Pereira e Luciano Juba; Marlon Freitas, Jorginho, Arrascaeta e Matheus Pereira; Samuel Lino (craque do Brasileirão) e Viveros. Os 11 ganham +5 de OVR e aparecem com o card dourado no draft, no banco e no campo.',
+  },
   {
     id: '2026-12-lendas-2026',
     date: 'Dezembro de 2026',

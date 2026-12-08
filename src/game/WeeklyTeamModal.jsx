@@ -22,6 +22,7 @@ export function WeeklyTeamModal({ weeks, roleInfo, lineTopPct, onClose, onBuildT
   const [idx, setIdx] = useState(weeks.length - 1);
   const w = weeks[idx];
   const isCurrent = idx === weeks.length - 1;
+  const title = w.title || `Seleção da ${w.label}`;
 
   const players = useMemo(() => w.players.map(wp => {
     const team = TEAMS.find(t => t.id === wp.teamId);
@@ -31,7 +32,7 @@ export function WeeklyTeamModal({ weeks, roleInfo, lineTopPct, onClose, onBuildT
   }), [w, roleInfo, isCurrent]);
   const craque = players.find(p => p.craque) || null;
   const year = players.find(p => p.team?.year)?.team.year ?? '';
-  const bonus = players.find(p => !p.craque && p.player?.weeklyBoost)?.player.weeklyBoost ?? null;
+  const bonus = w.bonus ?? players.find(p => !p.craque && p.player?.weeklyBoost)?.player.weeklyBoost ?? null;
   const craqueBonus = craque?.player?.weeklyBoost ?? null;
 
   const ovrText = (p) => {
@@ -44,16 +45,16 @@ export function WeeklyTeamModal({ weeks, roleInfo, lineTopPct, onClose, onBuildT
     <Modal onClose={onClose} maxWidth={760} labelledBy="wtm-title" className="wtm-modal">
       <div className="wtm-h">
         <span className="wtm-ring" aria-hidden="true" />
-        <div className="wtm-k">Brasileirão {year} real · notas Sofascore</div>
-        <h2 id="wtm-title" className="wtm-t">Seleção da {w.label}</h2>
+        <div className="wtm-k">{w.kicker || `Brasileirão ${year} real · notas Sofascore`}</div>
+        <h2 id="wtm-title" className="wtm-t">{title}</h2>
         <div className="wtm-row">
           <div className="wtm-nav" role="group" aria-label="Rodadas">
             <button type="button" onClick={() => setIdx(i => i - 1)} disabled={idx === 0} aria-label="Rodada anterior"><Icon name="chevronLeft" size={16} /></button>
-            <span>{isCurrent ? 'Rodada atual' : `Rodada ${w.round}`}</span>
+            <span>{w.navLabel || (isCurrent ? 'Rodada atual' : `Rodada ${w.round}`)}</span>
             <button type="button" onClick={() => setIdx(i => i + 1)} disabled={isCurrent} aria-label="Próxima rodada"><Icon name="chevronRight" size={16} /></button>
           </div>
           {isCurrent
-            ? (bonus != null && <span className="wtm-pill">+{bonus} OVR no draft{craqueBonus ? ` · craque +${craqueBonus}` : ''}</span>)
+            ? (bonus != null && <span className="wtm-pill">+{bonus} OVR no draft{craqueBonus && craqueBonus !== bonus ? ` · craque +${craqueBonus}` : ''}</span>)
             : <span className="wtm-pill wtm-off">Bônus encerrado</span>}
         </div>
         {!isCurrent && <p className="wtm-note">Rodada anterior — o bônus de OVR já não vale mais, só a mais recente vale.</p>}
@@ -61,8 +62,8 @@ export function WeeklyTeamModal({ weeks, roleInfo, lineTopPct, onClose, onBuildT
 
       <div className="wtm-body">
         <div className="wtm-lf">
-          <CraqueStrip craque={craque} />
-          <SelectionPitch players={players} lineTopPct={lineTopPct} className="wtm-pitch" ariaLabel={`Campo com os 11 da Seleção da ${w.label}`} />
+          <CraqueStrip craque={craque} kicker={w.craqueKicker} />
+          <SelectionPitch players={players} lineTopPct={lineTopPct} className="wtm-pitch" ariaLabel={`Campo com os 11 da ${title}`} />
         </div>
         <div className="wtm-rt">
           {SECTORS.map(sec => {
@@ -89,7 +90,7 @@ export function WeeklyTeamModal({ weeks, roleInfo, lineTopPct, onClose, onBuildT
       </div>
 
       <div className="wtm-foot">
-        <span>Notas da rodada real do Brasileirão {year} · fonte: Sofascore</span>
+        <span>{w.sourceNote || `Notas da rodada real do Brasileirão ${year} · fonte: Sofascore`}</span>
         {onBuildTeam
           ? <button type="button" className="wtm-btn pri" onClick={onBuildTeam}>Montar time com esses cards<Icon name="chevronRight" size={16} /></button>
           : <button type="button" className="wtm-btn" onClick={onClose}>Fechar</button>}

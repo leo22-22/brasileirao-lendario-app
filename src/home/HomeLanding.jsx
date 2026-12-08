@@ -82,7 +82,7 @@ export function HomeLanding({
   const allWeekly = useMemo(() => Object.values(lines).flat().map(p => ({ ...p, key: `${p.teamId}|${p.name}` })), [lines]);
   const craqueInfo = allWeekly.find(p => p.craque) || null;
   const weeklyYear = allWeekly.find(p => p.team?.year)?.team.year ?? '';
-  const weeklyBonus = allWeekly.find(p => !p.craque && p.player?.weeklyBoost)?.player.weeklyBoost ?? null;
+  const weeklyBonus = weeklyTeam.bonus ?? allWeekly.find(p => !p.craque && p.player?.weeklyBoost)?.player.weeklyBoost ?? null;
 
   const serieABMode = {
     id: 'serieab', color: mc, title: 'Brasileirão Lendário', sub: '40 times · Série A e B',
@@ -134,19 +134,19 @@ export function HomeLanding({
             <span className="hl-pc-ring" aria-hidden="true" />
             <div className="hl-pc-head">
               <div>
-                <div className="hl-pc-k">Brasileirão {weeklyYear} real · notas Sofascore</div>
-                <div className="hl-t">Seleção da {weeklyTeam.label}</div>
+                <div className="hl-pc-k">{weeklyTeam.kicker || `Brasileirão ${weeklyYear} real · notas Sofascore`}</div>
+                <div className="hl-t">{weeklyTeam.title || `Seleção da ${weeklyTeam.label}`}</div>
               </div>
               {weeklyBonus != null && <span className="hl-pc-pill">+{weeklyBonus} OVR no draft</span>}
             </div>
 
-            <CraqueStrip craque={craqueInfo} as="button" onClick={onOpenWeeklyTeam} />
+            <CraqueStrip craque={craqueInfo} as="button" onClick={onOpenWeeklyTeam} kicker={weeklyTeam.craqueKicker} />
 
-            <button type="button" className="hl-pc-pitchbtn" onClick={onOpenWeeklyTeam} aria-label={`Ver a Seleção da ${weeklyTeam.label}`}>
+            <button type="button" className="hl-pc-pitchbtn" onClick={onOpenWeeklyTeam} aria-label={`Ver a ${weeklyTeam.title || `Seleção da ${weeklyTeam.label}`}`}>
               <SelectionPitch players={allWeekly} lineTopPct={weekLineTopPct} className="hl-field" />
             </button>
 
-            <p className="hl-pc-src">Notas da rodada real do Brasileirão {weeklyYear} · fonte: Sofascore</p>
+            <p className="hl-pc-src">{weeklyTeam.sourceNote || `Notas da rodada real do Brasileirão ${weeklyYear} · fonte: Sofascore`}</p>
 
             <div className="hl-pc-foot">
               <button type="button" className="hl-pc-fb" onClick={onOpenWeeklyTeam}>
