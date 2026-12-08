@@ -1100,8 +1100,17 @@ function simulatePenalties(teamAId, teamBId, leagueTeams, rand = Math.random) {
   const kicks = [];
   for (let i = 0; i < 5; i++) {
     const a = rand() < rateA;
-    const b = rand() < rateB;
     if (a) goalsA++;
+    // A pode decidir antes de B bater: depois do chute de A nesta rodada,
+    // A ainda tem 4-i cobranças e B tem 5-i (a desta rodada incluída). Se
+    // um lado já não alcança o outro, B nem bate (`b: null`) — antes o par
+    // inteiro era jogado e a disputa seguia mesmo já decidida (ex.: 3x4
+    // depois do 5º chute de A, com B ainda cobrando o seu).
+    if (goalsB - goalsA > 4 - i || goalsA - goalsB > 5 - i) {
+      kicks.push({ a, b: null, goalsA, goalsB });
+      break;
+    }
+    const b = rand() < rateB;
     if (b) goalsB++;
     kicks.push({ a, b, goalsA, goalsB });
     // Encerramento antecipado: um time não alcança mais o outro mesmo
@@ -11105,6 +11114,22 @@ function PenaltyModal({ penaltyPhase, onDismiss, myTeamColor, auto = false }) {
     }
     const nextIsHome = nextKickNum % 2 === 0;
     const nextIsMyKick = myIsHome ? nextIsHome : !nextIsHome;
+    // Disputa já decidida no meio do par: a cobrança seguinte não existe
+    // (`b: null` do simulatePenalties) ou, nas 5 regulamentares, quem está
+    // atrás não alcança mais nem acertando tudo o que falta.
+    const REG = 5;
+    const g = { my: scores?.myGoals ?? myGoals, op: scores?.opGoals ?? opGoals, myN: (scores?.myK ?? myKickResults).length, opN: (scores?.opK ?? opKickResults).length };
+    const decided = g.myN <= REG && g.opN <= REG && !kicks[pairIdx]?.suddenDeath
+      && (g.my + (REG - g.myN) < g.op || g.op + (REG - g.opN) < g.my);
+    if (decided || (!nextIsHome && kicks[nextPairIdx]?.b == null) || (nextIsHome && kicks[nextPairIdx]?.a == null)) {
+      setInner(p => ({
+        ...p, phase: 'done',
+        myGoals: g.my, opGoals: g.op,
+        myKickResults: scores?.myK ?? p.myKickResults,
+        opKickResults: scores?.opK ?? p.opKickResults,
+      }));
+      return;
+    }
     setInner(p => ({
       ...p,
       kickNum: nextKickNum,
@@ -13189,7 +13214,7 @@ function Playing({ singleMatchLabels = null, competitionName = null, myTeamId, p
                   <div key={pi} style={{ marginBottom: 8 }}>
                     <div style={{ fontSize: 12, color: 'var(--ink-2)', marginBottom: 4 }}>{hTeam?.label} {pr.goalsA} x {pr.goalsB} {aTeam?.label}</div>
                     <div style={{ fontFamily: 'monospace', fontSize: 12 }}>{hTeam?.label}: {pr.kicks.map(k => k.a ? 'O' : 'X').join(' ')}</div>
-                    <div style={{ fontFamily: 'monospace', fontSize: 12 }}>{aTeam?.label}: {pr.kicks.map(k => k.b ? 'O' : 'X').join(' ')}</div>
+                    <div style={{ fontFamily: 'monospace', fontSize: 12 }}>{aTeam?.label}: {pr.kicks.filter(k => k.b != null).map(k => k.b ? 'O' : 'X').join(' ')}</div>
                   </div>
                 );
               })}
