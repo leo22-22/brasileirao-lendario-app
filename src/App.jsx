@@ -375,6 +375,7 @@ const WEEKLY_TEAMS = [
     sourceNote: 'Seleção oficial do Prêmio Brasileirão 2026 · fonte: CBF',
     navLabel: 'Temporada',
     bonus: 5,
+    craqueBonus: 10, // Samuel Lino, craque do campeonato (pedido do usuário)
     players: [
       { teamId: 'gremio2026', name: 'Weverton', posLabel: 'Goleiro' },
       { teamId: 'palmeiras2026', name: 'Agustin Giay', posLabel: 'Lateral-Direito' },
@@ -407,7 +408,9 @@ WEEKLY_TEAM_OF_THE_WEEK.players.forEach(wp => {
   wp.team = team; // guardado pra exibir escudo/nome do clube na tela da Seleção da Semana sem procurar de novo
   if (!player) return;
   // `bonus` na entrada (seleção da temporada) vale pra todos os 11.
-  const bonus = WEEKLY_TEAM_OF_THE_WEEK.bonus ?? (wp.craque ? 5 : 3);
+  const bonus = wp.craque
+    ? (WEEKLY_TEAM_OF_THE_WEEK.craqueBonus ?? WEEKLY_TEAM_OF_THE_WEEK.bonus ?? 5)
+    : (WEEKLY_TEAM_OF_THE_WEEK.bonus ?? 3);
   player.ovr = Math.min(99, player.ovr + bonus);
   player.weeklyBoost = bonus;
   player.weeklyCraque = !!wp.craque;
@@ -11869,7 +11872,7 @@ const WHATS_NEW = [
     id: '2026-12-selecao-cbf',
     date: 'Dezembro de 2026',
     title: 'Seleção do Brasileirão 2026 da CBF',
-    desc: 'A Seleção da 38ª rodada deu lugar à seleção oficial do campeonato, escolhida pela CBF no Prêmio Brasileirão: Weverton; Giay, Gustavo Gómez, Léo Pereira e Luciano Juba; Marlon Freitas, Jorginho, Arrascaeta e Matheus Pereira; Samuel Lino (craque do Brasileirão) e Viveros. Os 11 ganham +5 de OVR e aparecem com o card dourado no draft, no banco e no campo.',
+    desc: 'A Seleção da 38ª rodada deu lugar à seleção oficial do campeonato, escolhida pela CBF no Prêmio Brasileirão: Weverton; Giay, Gustavo Gómez, Léo Pereira e Luciano Juba; Marlon Freitas, Jorginho, Arrascaeta e Matheus Pereira; Samuel Lino (craque do Brasileirão) e Viveros. Os 11 ganham +5 de OVR (o Samuel Lino, +10) e aparecem com o card dourado no draft, no banco e no campo.',
   },
   {
     id: '2026-12-lendas-2026',
