@@ -3435,6 +3435,9 @@ export default function App() {
   // render), senão o avanço automático de rodada corre e declara campeão
   // antes mesmo do usuário terminar de ver as cobranças no modal.
   const penaltyPhaseRef = useRef(null);
+  // Duelo 1x1: seed da sala cuja disputa de pênaltis (empate no agregado) já
+  // foi exibida — o fechar do modal chama goNextRound de novo e não pode reabrir.
+  const duelPensShownRef = useRef(null);
   useEffect(() => { penaltyPhaseRef.current = penaltyPhase; }, [penaltyPhase]);
 
   const timerRef = useRef(null);
@@ -5040,7 +5043,7 @@ export default function App() {
                     const oppGk = (opT?.players || []).find(p => p.pos?.[0] === 'GOL')?.name || 'Goleiro';
                     setPenaltyPhase({
                       kicks: userPen.kicks,
-                      winner: userPen.winner,
+                      winner: userPen.winner === myTeamId ? '__myteam__' : userPen.winner, // o modal compara com '__myteam__'; no multiplayer myTeamId é o peerId
                       homeId: match.homeId,
                       awayId: match.awayId,
                       myIsHome: isHome,
@@ -5443,6 +5446,7 @@ export default function App() {
         setDivisionMove(move);
       }
       setShowCalendar(false);
+      if (openDuelPenalties(table)) return;
       applySeasonAwards(undefined, table, scorersAcc, assistersAcc, history, ratingsAcc, gameMode === 'serieab' ? move : undefined);
       setPhase('results');
     } else {
@@ -5671,6 +5675,40 @@ export default function App() {
     fastForwardBrasileirao(null, { onCalendar: true });
   };
 
+  // Duelo 1x1 empatado no agregado: a decisão é nos pênaltis, e o jogador
+  // bate (mesmas cobranças semeadas pela sala de duelOutcome, então os dois
+  // lados veem o mesmo vencedor). Antes isso era só uma linha "x nos
+  // pênaltis" no resultado, sem disputa nenhuma. Devolve true se abriu o
+  // modal — quem chamou para ali e o fechar do modal (goNextRound) leva pro
+  // resultado. Vale pro jogo a jogo e pra simulação direta.
+  const openDuelPenalties = (table) => {
+    const key = roomSnap?.seed ?? 'local';
+    if (!isDuel || duelPensShownRef.current === key) return false;
+    const out = duelOutcome(table, leagueTeams, roomSnap?.seed);
+    if (!out?.pens) return false;
+    duelPensShownRef.current = key;
+    const ids = [out.a.id, out.b.id].sort();
+    const myT = leagueTeams.find(t => t.id === myTeamId);
+    const opT = leagueTeams.find(t => t.id === ids.find(id => id !== myTeamId));
+    const myPlayers = liveLineupRef.current
+      ? Object.values(liveLineupRef.current).filter(p => !p.isBench)
+      : (myT?.players || []).slice(0, 11);
+    const pp = {
+      kicks: out.pens.kicks,
+      winner: out.winnerId === myTeamId ? '__myteam__' : out.winnerId,
+      homeId: ids[0], awayId: ids[1],
+      myIsHome: ids[0] === myTeamId,
+      myTeamLabel: myT?.label || 'Meu Time',
+      oppTeamLabel: opT?.label || 'Adversário',
+      myGkName: (myPlayers || []).find(p => p.pos?.[0] === 'GOL')?.name || 'Goleiro',
+      oppGkName: (opT?.players || []).find(p => p.pos?.[0] === 'GOL')?.name || 'Goleiro',
+      myPlayers,
+    };
+    penaltyPhaseRef.current = pp;
+    setPenaltyPhase(pp);
+    return true;
+  };
+
   const goNextRound = useCallback(() => {
     // Pênaltis ainda sendo exibidos (usuário assistindo/clicando as cobranças
     // no modal) — não avança rodada nem declara campeão até ele fechar. Sem
@@ -5681,6 +5719,7 @@ export default function App() {
 
     if (gameMode === 'brasileirao') {
       if (next >= fixtures.length) {
+        if (openDuelPenalties(leagueTable)) return;
         applySeasonAwards();
         setPhase('results');
       } else {
@@ -5886,7 +5925,7 @@ export default function App() {
       // se classifica, então não faz sentido interromper o jogo ali.
       setBracketAdvance({ intoRoundIdx: cupRoundIdx + 1, winnerIds: aggregateWinners });
     }
-  }, [currentRound, fixtures, gameMode, cupRounds, cupRoundIdx, cupLeg, roundResults, leagueTeams, myTeamId, roomSnap?.seed, leagueTable, scorers, assisters, promotionTie, myDivision]);
+  }, [currentRound, fixtures, gameMode, cupRounds, cupRoundIdx, cupLeg, roundResults, leagueTeams, myTeamId, roomSnap?.seed, leagueTable, scorers, assisters, promotionTie, myDivision, isDuel]);
 
   // Sai da transição do chaveamento. Na final é aqui que a tela de resultado
   // finalmente entra — o troféu no chaveamento vem primeiro.
