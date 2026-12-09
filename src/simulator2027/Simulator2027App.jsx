@@ -1,111 +1,50 @@
-// Simulador do Brasileirão 2026 — sub-app própria (igual o Modo Carreira),
-// montada por App.jsx no lugar do corpo normal do jogo (ver `simulator2026Open`
-// em App.jsx). Pedido explícito do usuário (2026-11-12): "a ideia é simular
-// literalmente TODOS OS JOGOS QUE FALTAM um por um, não de um só time" — bem
-// diferente do Brasileirão Atual (que segue a perspectiva de UM clube
-// escolhido): aqui não tem clube nenhum, é a liga inteira, JOGO POR JOGO
-// (não rodada por rodada), cada um pela MESMA simulação ao vivo minuto a
-// minuto do resto do jogo ("simula o jogo como nossa simulação padrão"). O
-// motor/visual é o "tradicional" (o mesmo placar/feed de eventos ao vivo e
-// o MatchSummaryModal do Brasileirão clássico/Atual) — NÃO o reconstruído
-// pro Modo Carreira (liveMatchUI.jsx), que o usuário rejeitou explicitamente
-// ("não dá pra colocar a simulação tradicional sem ser a do modo carreira").
-// Começa EXATAMENTE de onde o Brasileirão real está agora: primeiro jogo é
-// o adiado da rodada 21 (Chapecoense x Vasco, nunca saiu placar real até a
-// planilha que o usuário passou ser gerada — ver
-// src/data/brasileirao-2026-real-results.js), depois a rodada 35 inteira,
-// jogo a jogo, até a 38.
+// Simulador do Brasileirão 2027 — sub-app própria (igual o Modo Carreira),
+// montada por App.jsx no lugar do corpo normal do jogo (ver `simulatorOpen`
+// em App.jsx). Substituiu o Simulador 2026 quando a temporada real acabou
+// (pedido do usuário, 2026-12-09). Liga inteira, JOGO POR JOGO, cada um pela
+// mesma simulação ao vivo "tradicional" do Brasileirão clássico/Atual (placar
+// e feed de eventos + MatchSummaryModal) — nunca o motor do Modo Carreira
+// (liveMatchUI.jsx), que o usuário rejeitou para este modo.
+// Começa do zero (rodada 1, todos com 0 pontos) com a tabela de jogos da
+// planilha do usuário (src/data/brasileirao-2027-fixtures.js) e os 20 times
+// da Série A 2027 (src/data/brasileirao-2027.js), com os elencos de 2026.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TEAMS } from '../data/teams.js';
 import { CLUB_LOGOS } from '../data/club-logos.js';
-// SERIE_A_2026_TEAM_IDS existe tanto aqui (career-clubs.js, ordem diferente
-// mas os mesmos 20 ids) quanto em App.jsx — usa a daqui de propósito: é um
-// módulo-folha (zero risco de import circular), diferente da versão de
-// App.jsx, que é quem MONTA esta sub-app (mesmo motivo documentado em
-// copaEngine.js/simHelpers.js pra só importar função — não `const` — de
-// volta de App.jsx).
-import { SERIE_A_2026_TEAM_IDS } from '../data/career-clubs.js';
-import { SERIE_A_2026_FIXTURES } from '../data/serie-a-2026-fixtures.js';
-import { REAL_RESULTS_2026, REAL_RESULTS_UPDATED_AT, REAL_TIEBREAK_2026 } from '../data/brasileirao-2026-real-results.js';
+import { SERIE_A_2027_TEAM_IDS, SERIE_A_2027_FIXTURES } from '../data/brasileirao-2027.js';
 import { ShareResultButton } from '../components/share/ShareResultButton.jsx';
-import { teamStrength, aiSquadPlayers, simAiMatch, applyRoundToTable, matchPrng, buildLiveMatchEvents, MatchSummaryModal, baseScoreWeight } from '../App.jsx';
-import { REAL_SCORERS_2026, REAL_SCORERS_UPDATED_AT } from '../data/brasileirao-2026-real-scorers.js';
+import { teamStrength, aiSquadPlayers, simAiMatch, applyRoundToTable, matchPrng, buildLiveMatchEvents, MatchSummaryModal } from '../App.jsx';
 import { matchOutcomeProbabilities } from '../lib/probability.js';
-import { zoneOf, formOf, remainingByClub, stakesFor, disputes, realBaselinePositions, relegatedOf } from '../lib/insights.js';
-import { rules2026, qualifiedInfo, spotsAtStake, LIBERTADORES_QUALIFIED_2026 } from '../data/brasileirao-2026-qualified.js';
+import { zoneOf, formOf, remainingByClub, stakesFor, disputes, realBaselinePositions } from '../lib/insights.js';
 import { Icon, Modal, ConfirmInline } from '../ui/index.jsx';
 import { LiveScoreboard, LiveFeed, LiveSeg, LiveButton, LiveSubsCard } from '../components/football/LiveMatchView.jsx';
 import { CLUB_STADIUMS } from '../data/info-content.js';
 import '../game/league/matchTab.css';
 import '../game/league/league.css';
-import './simulator2026.css';
+import './simulator2027.css';
 import { displayName } from '../lib/displayName.js';
 import { ClubCrest } from '../components/football/ClubCrest.jsx';
 import { StandingsTable } from '../components/football/StandingsTable.jsx';
-import { zoneFor, zoneLegendA, LIBERTADORES_SPOTS, ZONE_COLORS } from '../lib/standings.js';
+import { zoneFor, zoneLegendA, DEFAULT_SERIE_A_RULES } from '../lib/standings.js';
 import { MatchPreviewCard, RoundGames } from '../components/football/MatchPreviewCard.jsx';
 import { SeasonEndSummary } from '../components/football/SeasonEndSummary.jsx';
 
-const SAVE_KEY = 'brl_simulator2026_save';
-// Índice 0-based da rodada 35 em SERIE_A_2026_FIXTURES (rodada 1 = índice 0).
-const FIRST_SIMULATED_ROUND_IDX = 34;
+const SAVE_KEY = 'brl_simulator2027_save';
 const TOTAL_ROUNDS = 38;
+// Regra de vagas da Série A 2027: G-7 (1º–5º Libertadores, 6º–7º pré),
+// 8º–13º Sul-Americana, Z4. Ninguém classificado por fora ainda.
+const RULES = DEFAULT_SERIE_A_RULES;
 
-// Lista ACHATADA de todo jogo que falta, um por um (não agrupado por rodada
-// — pedido explícito do usuário 2026-11-12: "simular jogo por jogo não
-// rodada por rodada"): o jogo adiado da rodada 21 (Chapecoense x Vasco)
-// entra como o PRIMEIRO da lista ("então tem que começar do Vasco x
-// Chapecoense" — pedido explícito do usuário), seguido das rodadas 35-38
-// inteiras, 10 jogos cada — 41 jogos no total. Fixa (não muda depois de
-// montada), então vive fora do componente.
-// Atualização 16/11/2026: jogos que já têm placar real em REAL_RESULTS_2026
-// (Chapecoense 0x2 Vasco, Mirassol 0x0 Atlético-MG) saem da fila — então a
-// fila se ajusta sozinha quando entrarem mais placares reais.
-const isPlayedForReal = (m) => REAL_RESULTS_2026.some(r => r.round === m.round && r.homeId === m.homeId && r.awayId === m.awayId);
-const REMAINING_MATCHES = [
-  { round: 21, homeId: 'chapecoense2026', awayId: 'vasco2026', postponed: true },
-  ...Array.from({ length: TOTAL_ROUNDS - FIRST_SIMULATED_ROUND_IDX }, (_, i) => {
-    const roundIdx = FIRST_SIMULATED_ROUND_IDX + i;
-    return SERIE_A_2026_FIXTURES[roundIdx].map(m => ({ round: roundIdx + 1, homeId: m.homeId, awayId: m.awayId }));
-  }).flat(),
-].filter(m => !isPlayedForReal(m));
-// Save feito com outra base de placares reais tem matchIdx/tabela de outra
-// fila — descarta e recomeça em vez de deixar tabela e fila desalinhadas.
-// `-art1`: saves de antes da artilharia não guardavam autor dos gols.
-const SAVE_BASE = `${REAL_RESULTS_2026.length}-art2`; // -art2: desempate oficial (Mirassol à frente do Grêmio)
-
-// Gols reais de cada time (soma dos placares reais) — base do ritmo de gols.
-const REAL_GOALS_FOR = REAL_RESULTS_2026.reduce((acc, r) => {
-  acc[r.homeId] = (acc[r.homeId] || 0) + r.homeGoals;
-  acc[r.awayId] = (acc[r.awayId] || 0) + r.awayGoals;
-  return acc;
-}, {});
-
-// Calibra quem marca nos jogos simulados pela artilharia real: um artilheiro
-// do top 20 fica com a mesma fatia dos gols do time que tem na vida real
-// (ex.: 21 de 50 gols); o resto da fatia se divide entre os outros pelo peso
-// de sempre (posição + overall). Vira `scoreBoost`, que o motor multiplica
-// no sorteio do autor do gol — fora do Simulador ninguém preenche esse campo.
-function withRealScoringBoost(teamId, players) {
-  const listed = Object.fromEntries(REAL_SCORERS_2026.filter(s => s.teamId === teamId).map(s => [s.name, s.goals]));
-  const gf = REAL_GOALS_FOR[teamId] || 0;
-  if (!gf || !Object.keys(listed).length) return players;
-  const xi = players.slice(0, 11);
-  const prior = new Map(xi.map(p => [p.name, baseScoreWeight(p)]));
-  const listedShare = Math.min(0.9, xi.reduce((s, p) => s + (listed[p.name] || 0), 0) / gf);
-  const unlistedPrior = xi.reduce((s, p) => s + (listed[p.name] ? 0 : prior.get(p.name)), 0);
-  return players.map(p => {
-    const w = prior.get(p.name);
-    if (!w) return p;
-    const target = listed[p.name] ? listed[p.name] / gf : (unlistedPrior ? (1 - listedShare) * (w / unlistedPrior) : 0);
-    return { ...p, scoreBoost: Math.max(0.05, target / w) };
-  });
-}
+// Todos os 380 jogos, um por um, na ordem da planilha (rodada a rodada e,
+// dentro da rodada, pela coluna "Jogo").
+const REMAINING_MATCHES = SERIE_A_2027_FIXTURES.flatMap((round, i) => round.map(m => ({ round: i + 1, homeId: m.homeId, awayId: m.awayId })));
+// Muda quando a tabela de jogos muda: save de outra tabela é descartado.
+const SAVE_BASE = `2027-A-${REMAINING_MATCHES.length}-${REMAINING_MATCHES[0].homeId}-${REMAINING_MATCHES[0].awayId}`;
 
 function buildTeams() {
-  return SERIE_A_2026_TEAM_IDS.map(id => {
+  return SERIE_A_2027_TEAM_IDS.map(id => {
     const t = TEAMS.find(tm => tm.id === id);
-    const playersWithMeta = withRealScoringBoost(t.id, aiSquadPlayers(t));
+    const playersWithMeta = aiSquadPlayers(t);
     return {
       id: t.id, label: t.label, club: t.club, clubLogo: CLUB_LOGOS[t.club] || null, color: t.colors?.p,
       ovr: teamStrength(Object.fromEntries(playersWithMeta.map((p, i) => [i, p]))),
@@ -114,49 +53,35 @@ function buildTeams() {
   });
 }
 
-// Artilharia = gols reais (top 20 da fonte) + gols simulados aqui. Só os
-// jogadores do top 20 real entram no ranking: de quem está fora dele a fonte
-// não dá o total real, e somar só os gols simulados daria um número falso.
+// Artilharia: só os gols dos jogos simulados aqui (a temporada começa do zero).
+// Gol contra não conta. Empate: quem marcou primeiro fica na frente.
 const playerLabel = (name) => name.replace(/\s*\([A-Z]{2,3}\)$/, '');
 function buildArtilharia(log) {
-  const rows = REAL_SCORERS_2026.map(s => ({ ...s, key: `${s.teamId}::${s.name}`, sim: 0 }));
-  const byKey = Object.fromEntries(rows.map(r => [r.key, r]));
+  const rows = new Map();
   log.forEach(r => (r.goals || []).forEach(g => {
-    if (g.own) return;
-    const row = byKey[`${g.teamId}::${g.scorer}`];
-    if (row) row.sim += 1;
+    if (g.own || !g.scorer) return;
+    const key = `${g.teamId}::${g.scorer}`;
+    const row = rows.get(key) || { key, teamId: g.teamId, name: g.scorer, total: 0 };
+    row.total += 1;
+    rows.set(key, row);
   }));
-  return rows
-    .map(r => ({ ...r, total: r.goals + r.sim }))
-    .sort((a, b) => b.total - a.total || b.goals - a.goals);
+  return [...rows.values()].sort((a, b) => b.total - a.total);
 }
 
 function emptyTableRow(t) {
   return { id: t.id, label: t.label, club: t.club, clubLogo: t.clubLogo, pts: 0, pj: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0 };
 }
 
-// Seed aleatória por rodada de simulação — antes era fixa ('simulador-2026'),
-// o que fazia "recomeçar"/um save novo sempre produzir exatamente os mesmos
-// 41 resultados (pedido do usuário 2026-11-13: "ta dando apenas um resultado
-// sempre"). A seed fica salva no `save`, então dentro da MESMA rodada de
-// simulação o resultado de cada jogo continua determinístico (ver
-// `prepareMatch`), só varia entre uma rodada de simulação e outra.
+// Seed aleatória por temporada simulada: dentro da mesma temporada cada jogo
+// é determinístico (ver `prepareMatch`); "recomeçar" sorteia outra.
 function randomSeed() {
-  return `sim2026-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  return `sim2027-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-// Estado inicial: tabela já com os 339 placares reais das rodadas 1-34
-// aplicados (mesma applyRoundToTable que qualquer jogo simulado usa, pra
-// nunca divergir do motor por um número copiado à mão) — o jogo adiado da
-// rodada 21 ainda NÃO entra aqui: ele é o primeiro item de
-// REMAINING_MATCHES, resolvido só quando o usuário jogar ele de verdade.
+// Estado inicial: rodada 1, todo mundo zerado (em ordem alfabética até o
+// primeiro jogo, igual a tabela antes da bola rolar).
 function buildInitialState(teams, seed = randomSeed()) {
-  // tiebreak = ordem oficial para empates totais (ver REAL_TIEBREAK_2026).
-  const zeroedTable = teams.map(emptyTableRow).map(r => {
-    const i = REAL_TIEBREAK_2026.indexOf(r.id);
-    return i >= 0 ? { ...r, tiebreak: i } : r;
-  });
-  const table = applyRoundToTable(zeroedTable, REAL_RESULTS_2026);
+  const table = teams.map(emptyTableRow).sort((a, b) => displayName(a.club).localeCompare(displayName(b.club), 'pt-BR'));
   return { seed, base: SAVE_BASE, matchIdx: 0, table, log: [] };
 }
 
@@ -204,7 +129,7 @@ function prepareMatch(seed, teamById, m) {
     homeTeam, awayTeam,
     sim: { homeGoals: sim.homeGoals, awayGoals: sim.awayGoals, ratings: sim.ratings, events, homeGkName: sim.homeGkName, awayGkName: sim.awayGkName },
     result: {
-      round: m.round, homeId: m.homeId, awayId: m.awayId, homeGoals: sim.homeGoals, awayGoals: sim.awayGoals, postponed: !!m.postponed,
+      round: m.round, homeId: m.homeId, awayId: m.awayId, homeGoals: sim.homeGoals, awayGoals: sim.awayGoals,
       // Autores dos gols (pra artilharia). Gol contra fica marcado e não conta.
       goals: (sim.goals || []).map(g => ({ teamId: g.teamId, scorer: g.scorer, own: !!g.isOwnGoal })),
     },
@@ -325,7 +250,7 @@ function LiveMatchScreen({ pending, matchNo, totalMatches, table, upcoming, team
   const posOf = (t, id) => t.findIndex(r => r.id === id) + 1;
   const rowOf = (t, id) => t.find(r => r.id === id);
   const status = phase === 'intro' ? 'pre' : phase === 'done' ? 'done' : paused ? 'paused' : 'live';
-  const title = result.postponed ? 'Jogo atrasado · Rodada 21' : `Rodada ${result.round}`;
+  const title = `Rodada ${result.round}`;
   const hp = posOf(table, homeTeam.id), ap = posOf(table, awayTeam.id);
   const stadium = CLUB_STADIUMS[homeTeam.club];
 
@@ -334,12 +259,8 @@ function LiveMatchScreen({ pending, matchNo, totalMatches, table, upcoming, team
   const partial = useMemo(() => applyRoundToTable(table, [{ homeId: homeTeam.id, awayId: awayTeam.id, homeGoals: score.home, awayGoals: score.away }]), [table, score.home, score.away, homeTeam.id, awayTeam.id]);
   const moves = useMemo(() => table.map(r => ({ id: r.id, b: posOf(table, r.id), a: posOf(partial, r.id) })).filter(m => m.b !== m.a && m.id !== homeTeam.id && m.id !== awayTeam.id), [table, partial, homeTeam.id, awayTeam.id]);
   const finalTable = useMemo(() => applyRoundToTable(table, [result]), [table, result]);
-  // Regra de vagas (G-7, ou G-8 se um classificado por fora já caiu).
-  const rulesBefore = useMemo(() => {
-    const leftBefore = { ...seasonLeftAfter, [homeTeam.id]: (seasonLeftAfter[homeTeam.id] || 0) + 1, [awayTeam.id]: (seasonLeftAfter[awayTeam.id] || 0) + 1 };
-    return rules2026(relegatedOf(table, leftBefore));
-  }, [table, seasonLeftAfter, homeTeam.id, awayTeam.id]);
-  const rulesAfter = useMemo(() => rules2026(relegatedOf(finalTable, seasonLeftAfter)), [finalTable, seasonLeftAfter]);
+  const rulesBefore = RULES;
+  const rulesAfter = RULES;
   const decidedAfter = useMemo(() => disputes(finalTable, seasonLeftAfter, nameOf, rulesAfter), [finalTable, seasonLeftAfter, nameOf, rulesAfter]);
 
   const crest = (t, size) => <TeamCrest team={t} size={size} ring />;
@@ -368,9 +289,9 @@ function LiveMatchScreen({ pending, matchNo, totalMatches, table, upcoming, team
 
   const header = (
     <div className="sl-h">
-      <div className="sl-mono-crest" aria-hidden="true">2026</div>
+      <div className="sl-mono-crest" aria-hidden="true">2027</div>
       <div style={{ minWidth: 0 }}>
-        <span className="ng-mono">Simulador do Brasileirão 2026 · jogo {matchNo} de {totalMatches}</span>
+        <span className="ng-mono">Simulador do Brasileirão 2027 · jogo {matchNo} de {totalMatches}</span>
         <h1>{title}</h1>
         <div className="lg-tags">
           <span className="lg-tag">{displayName(homeTeam.club)} {hp}º × {displayName(awayTeam.club)} {ap}º</span>
@@ -398,8 +319,8 @@ function LiveMatchScreen({ pending, matchNo, totalMatches, table, upcoming, team
             <MatchPreviewCard
               size="md"
               eyebrow={`Mando do ${displayName(homeTeam.club)}${stadium ? ` · ${stadium}` : ''}`}
-              home={{ crest: crest(homeTeam, 72), name: displayName(homeTeam.club), sub: `${hp}º · ${rowOf(table, homeTeam.id)?.pts ?? 0} pts`, form: formOf(homeTeam.id, REAL_RESULTS_2026, upcoming.log) }}
-              away={{ crest: crest(awayTeam, 72), name: displayName(awayTeam.club), sub: `${ap}º · ${rowOf(table, awayTeam.id)?.pts ?? 0} pts`, form: formOf(awayTeam.id, REAL_RESULTS_2026, upcoming.log) }}
+              home={{ crest: crest(homeTeam, 72), name: displayName(homeTeam.club), sub: `${hp}º · ${rowOf(table, homeTeam.id)?.pts ?? 0} pts`, form: formOf(homeTeam.id, [], upcoming.log) }}
+              away={{ crest: crest(awayTeam, 72), name: displayName(awayTeam.club), sub: `${ap}º · ${rowOf(table, awayTeam.id)?.pts ?? 0} pts`, form: formOf(awayTeam.id, [], upcoming.log) }}
               probs={{ home: odds.homeWin, draw: odds.draw, away: odds.awayWin }}
               actions={(
                 <>
@@ -473,7 +394,7 @@ function LiveMatchScreen({ pending, matchNo, totalMatches, table, upcoming, team
           )}
           {upcoming.next.length > 0 && (
             <section className="lg-card">
-              <div className="lg-ch"><h3>Na sequência</h3><span className="lg-small">{upcoming.next[0].m.postponed ? 'R21' : `Rodada ${upcoming.next[0].m.round}`}</span></div>
+              <div className="lg-ch"><h3>Na sequência</h3><span className="lg-small">{`Rodada ${upcoming.next[0].m.round}`}</span></div>
               {upcoming.next.map(({ m, no }) => (
                 <div key={no} className="sl-imp">
                   <TeamCrest team={teamById[m.homeId]} size={20} />
@@ -497,13 +418,13 @@ function LiveMatchScreen({ pending, matchNo, totalMatches, table, upcoming, team
           myTeamId={null}
           myTeamColor="#C29A45"
           events={shownEvents}
-          eyebrow={`Fim de jogo · ${result.postponed ? 'jogo atrasado da rodada 21' : `rodada ${result.round}`}`}
+          eyebrow={`Fim de jogo · rodada ${result.round}`}
           eyebrowRight={`jogo ${matchNo} de ${totalMatches}`}
           homeSub={afterSub(homeTeam.id)}
           awaySub={afterSub(awayTeam.id)}
           impact={impact}
           secondary={{ label: 'Ver tabela', onClick: () => onFinish('table') }}
-          nextText={upcoming.next[0] ? `Próximo: ${nameOf(upcoming.next[0].m.homeId)} × ${nameOf(upcoming.next[0].m.awayId)} · ${upcoming.next[0].m.postponed ? 'R21' : `Rodada ${upcoming.next[0].m.round}`}` : null}
+          nextText={upcoming.next[0] ? `Próximo: ${nameOf(upcoming.next[0].m.homeId)} × ${nameOf(upcoming.next[0].m.awayId)} · ${`Rodada ${upcoming.next[0].m.round}`}` : null}
           primaryLabel={isLast ? 'Ver campeão' : 'Próximo jogo'}
           primaryIcon={isLast ? 'trophy' : 'chevronRight'}
           onDismiss={() => onFinish(isLast ? 'end' : 'next')}
@@ -514,21 +435,20 @@ function LiveMatchScreen({ pending, matchNo, totalMatches, table, upcoming, team
   );
 }
 
-// Agrupamento da faixa de progresso: o jogo atrasado da R21 e as rodadas 35–38.
+// Agrupamento da faixa de progresso: uma célula por rodada (1 a 38).
 const ROUND_GROUPS = (() => {
   const groups = [];
   REMAINING_MATCHES.forEach((m, idx) => {
-    const key = m.postponed ? 'r21' : `r${m.round}`;
+    const key = `r${m.round}`;
     let g = groups.find(x => x.key === key);
-    if (!g) { g = { key, round: m.round, postponed: !!m.postponed, idxs: [] }; groups.push(g); }
+    if (!g) { g = { key, round: m.round, idxs: [] }; groups.push(g); }
     g.idxs.push(idx);
   });
   return groups;
 })();
-const groupLabel = (g) => (g.postponed ? 'R21 · atr.' : `Rodada ${g.round}`);
 
 
-export function Simulator2026App({ onExit }) {
+export function Simulator2027App({ onExit }) {
   const [teams] = useState(buildTeams);
   const [save, setSave] = useState(() => {
     const saved = loadSave();
@@ -544,19 +464,26 @@ export function Simulator2026App({ onExit }) {
   const [toast, setToast] = useState(null);
   const [viewGroup, setViewGroup] = useState(null);
   const roundCardRef = useRef(null);
+  const stripRef = useRef(null);
 
   const teamById = Object.fromEntries(teams.map(t => [t.id, t]));
   const nameOf = (id) => displayName(teamById[id]?.club || '');
   const totalMatches = REMAINING_MATCHES.length;
-  // Temporada REAL encerrada (todos os 380 placares reais cadastrados): não
-  // sobra nada pra simular — a tela vira o fechamento oficial, sem "simular
-  // de novo" nem "recomeçar" (decisão do usuário: quando acabar, bloqueia).
-  const realFinished = totalMatches === 0;
-  const seasonOver = save.matchIdx >= totalMatches;
-  const nextMatch = seasonOver ? null : REMAINING_MATCHES[save.matchIdx];
+  const nextMatch = save.matchIdx >= totalMatches ? null : REMAINING_MATCHES[save.matchIdx];
+  const curRound = nextMatch ? nextMatch.round : TOTAL_ROUNDS + 1;
 
-  // Classificação real ao fim da rodada 34 (base das setas de movimento).
-  const baseline = useMemo(() => realBaselinePositions(buildInitialState(teams, 'baseline').table), [teams]);
+  // Setas da classificação: posição em relação ao início da rodada atual.
+  const roundStartPositions = useMemo(() => {
+    const start = applyRoundToTable(buildInitialState(teams, 'base').table, save.log.filter(r => r.round < curRound));
+    return realBaselinePositions(start);
+  }, [teams, save.log, curRound]);
+
+  // Faixa das 38 rodadas rola sozinha até a rodada atual (só na horizontal).
+  useEffect(() => {
+    const box = stripRef.current;
+    const cur = box?.querySelector('[data-cur="1"]');
+    if (box && cur) box.scrollLeft = Math.max(0, cur.offsetLeft - box.clientWidth / 2 + cur.offsetWidth / 2);
+  }, [curRound, pendingMatch]);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -571,12 +498,11 @@ export function Simulator2026App({ onExit }) {
     return next;
   }
 
-  const resultText = (r) => `${r.postponed ? 'R21 atrasado' : `R${r.round}`}: ${nameOf(r.homeId)} ${r.homeGoals} × ${r.awayGoals} ${nameOf(r.awayId)}`;
+  const resultText = (r) => `R${r.round}: ${nameOf(r.homeId)} ${r.homeGoals} × ${r.awayGoals} ${nameOf(r.awayId)}`;
 
   const handlePlayMatch = () => {
     if (!nextMatch) return;
-    const packaged = prepareMatch(save.seed, teamById, nextMatch);
-    setPendingMatch({ key: save.matchIdx, ...packaged });
+    setPendingMatch({ key: save.matchIdx, ...prepareMatch(save.seed, teamById, nextMatch) });
   };
 
   // "Só o resultado": o MESMO pacote do ao vivo (mesma seed/prepareMatch),
@@ -606,12 +532,11 @@ export function Simulator2026App({ onExit }) {
     if (mode === 'table') requestAnimationFrame(() => document.getElementById('sm-tbl-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
 
-  // Reseta para a rodada 34 com uma seed NOVA (aleatória).
+  // Recomeça da rodada 1 com uma seed NOVA (aleatória).
   const handleSimulateAgain = () => {
     setPendingMatch(null);
     setConfirmReset(false);
     setViewGroup(null);
-    // Grava já o recomeço — antes só a tela zerava e, ao recarregar, voltava o save antigo.
     const fresh = buildInitialState(teams);
     persistSave(fresh);
     setSave(fresh);
@@ -640,28 +565,21 @@ export function Simulator2026App({ onExit }) {
 
   const table = save.table;
   const left = remainingByClub(REMAINING_MATCHES, save.matchIdx);
-  // G-7 por padrão; vira G-8 quando um clube já classificado por fora (Grêmio,
-  // finalista da Copa) é rebaixado de fato. Ver data/brasileirao-2026-qualified.js.
-  const relegatedNow = relegatedOf(table, left);
-  const rules = rules2026(relegatedNow);
-  const atStake = spotsAtStake(table, relegatedNow);
-  // Classificados por fora que ainda têm a vaga (rebaixado de fato devolve a vaga à tabela).
-  const qualifiedNow = LIBERTADORES_QUALIFIED_2026.filter(q => !relegatedNow.includes(q.id));
-  const hasSpot = (id) => qualifiedNow.some(q => q.id === id);
+  const rules = RULES;
   const dsp = disputes(table, left, nameOf, rules);
   const pos = (id) => table.findIndex(r => r.id === id) + 1;
   const curGroup = nextMatch ? ROUND_GROUPS.find(g => g.idxs.includes(save.matchIdx)) : ROUND_GROUPS[ROUND_GROUPS.length - 1];
-  const shownGroup = ROUND_GROUPS.find(g => g.key === viewGroup) || curGroup || { idxs: [], round: TOTAL_ROUNDS };
+  const shownGroup = ROUND_GROUPS.find(g => g.key === viewGroup) || curGroup;
   const logByIdx = (idx) => (idx < save.matchIdx ? save.log[idx] : null);
   const playedInShown = shownGroup.idxs.filter(i => i < save.matchIdx).length;
   const lastResults = [...save.log].reverse().slice(0, 3);
   const artilharia = buildArtilharia(save.log);
   const topScorer = artilharia[0];
-  // Empate na artilharia (ex.: 2026 real, Pedro e Kevin Viveros com 21): mostra todos.
   const topScorers = topScorer ? artilharia.filter(r => r.total === topScorer.total) : [];
   const topScorerText = topScorers.map(r => `${playerLabel(r.name)} (${nameOf(r.teamId)})`).join(' e ') + (topScorer ? ` · ${topScorer.total} gols` : '');
   const topScorerTitle = topScorers.length > 1 ? 'Artilheiros' : 'Artilheiro';
   const hl = nextMatch ? new Set([nextMatch.homeId, nextMatch.awayId]) : new Set();
+  const started = save.matchIdx > 0;
 
   const openGroup = (g) => {
     setViewGroup(g.key);
@@ -675,23 +593,23 @@ export function Simulator2026App({ onExit }) {
     const odds = matchOutcomeProbabilities(h, a);
     const side = (t) => {
       const p = pos(t.id);
-      const z = zoneOf(p, table.length, rules);
+      const z = started ? zoneOf(p, table.length, rules) : null;
       return {
         crest: <TeamCrest team={t} size={76} ring />,
         name: displayName(t.club),
-        sub: `${p}º · ${table[p - 1].pts} pts${z && (z.key === 'g4' || z.key === 'z4') ? ` · ${z.label}` : ''}`,
-        form: formOf(t.id, REAL_RESULTS_2026, save.log),
+        sub: started ? `${p}º · ${table[p - 1].pts} pts${z && (z.key === 'g4' || z.key === 'z4') ? ` · ${z.label}` : ''}` : '1ª rodada',
+        form: formOf(t.id, [], save.log),
       };
     };
     hero = (
       <MatchPreviewCard
         id="sm-next-h"
-        eyebrow={nextMatch.postponed ? `Jogo atrasado · Rodada 21 · jogo ${save.matchIdx + 1} de ${totalMatches}` : `Próximo jogo · Rodada ${nextMatch.round} · jogo ${save.matchIdx + 1} de ${totalMatches}`}
+        eyebrow={`Próximo jogo · Rodada ${nextMatch.round} · jogo ${save.matchIdx + 1} de ${totalMatches}`}
         eyebrowRight={`Mando do ${displayName(h.club)}`}
         home={side(h)}
         away={side(a)}
         probs={{ home: odds.homeWin, draw: odds.draw, away: odds.awayWin }}
-        stakes={[h, a].map(t => ({ title: displayName(t.club), text: stakesFor(table, nextMatch, t.id, nameOf, rules) }))}
+        stakes={started ? [h, a].map(t => ({ title: displayName(t.club), text: stakesFor(table, nextMatch, t.id, nameOf, rules) })) : undefined}
         actions={(
           <>
             <button type="button" className="sm-b-o" onClick={handleQuickResult}><Icon name="forward" size={16} />Só o resultado</button>
@@ -700,55 +618,17 @@ export function Simulator2026App({ onExit }) {
         )}
       />
     );
-  } else if (realFinished) {
+  } else {
     const champ = table[0];
     const rel = table.slice(-4);
     const saldo = `${champ.gp - champ.gc > 0 ? '+' : ''}${champ.gp - champ.gc}`;
     hero = (
       <SeasonEndSummary
         id="sm-end-h"
-        eyebrow="Brasileirão 2026 · temporada encerrada"
+        eyebrow="Brasileirão 2027 · simulação encerrada"
         crest={<TeamCrest team={teamById[champ.id]} size={92} ring />}
         championName={nameOf(champ.id)}
-        championSub={`Campeão real · ${champ.pts} pts · ${champ.v} vitórias · saldo ${saldo}`}
-        facts={[
-          { title: `Libertadores (${rules.short})`, text: table.slice(0, rules.libSpots).map(r => nameOf(r.id)).join(', ') },
-          { title: 'Rebaixados', text: rel.map(r => nameOf(r.id)).join(', ') },
-          ...(topScorer ? [{ title: topScorerTitle, text: topScorerText }] : []),
-          { title: 'E agora?', text: 'O Simulador 2027 chega quando a tabela da nova temporada for divulgada.' },
-        ]}
-        actions={(
-          <ShareResultButton
-            className="sm-b-o"
-            cardData={{
-              mode: 'Brasileirão 2026',
-              title: `Campeão: ${nameOf(champ.id)}`,
-              subtitle: 'Tabela final real do Brasileirão 2026',
-              teamLabel: nameOf(champ.id), teamLogo: teamById[champ.id]?.clubLogo, teamColor: teamById[champ.id]?.color,
-              stats: [
-                { label: 'Pontos', value: champ.pts },
-                { label: 'Vitórias', value: champ.v },
-                { label: 'Saldo', value: saldo },
-              ],
-              highlights: [
-                { label: `Libertadores (${rules.short})`, text: table.slice(0, rules.libSpots).map(r => nameOf(r.id)).join(', ') },
-                { label: 'Rebaixados', text: rel.map(r => nameOf(r.id)).join(', ') },
-              ],
-            }}
-          />
-        )}
-      />
-    );
-  } else {
-    const champ = table[0];
-    const rel = table.slice(-4);
-    hero = (
-      <SeasonEndSummary
-        id="sm-end-h"
-        eyebrow="Brasileirão 2026 · simulação encerrada"
-        crest={<TeamCrest team={teamById[champ.id]} size={92} ring />}
-        championName={nameOf(champ.id)}
-        championSub={`${champ.pts} pts · ${champ.v} vitórias · saldo ${champ.gp - champ.gc > 0 ? '+' : ''}${champ.gp - champ.gc}`}
+        championSub={`${champ.pts} pts · ${champ.v} vitórias · saldo ${saldo}`}
         facts={[
           { title: `Libertadores (${rules.short})`, text: table.slice(0, rules.libSpots).map(r => nameOf(r.id)).join(', ') },
           { title: 'Rebaixados', text: rel.map(r => nameOf(r.id)).join(', ') },
@@ -759,14 +639,14 @@ export function Simulator2026App({ onExit }) {
             <ShareResultButton
               className="sm-b-o"
               cardData={{
-                mode: 'Simulador 2026',
+                mode: 'Simulador 2027',
                 title: `Campeão: ${nameOf(champ.id)}`,
-                subtitle: `Meu Brasileirão 2026, simulado jogo a jogo a partir da tabela real de ${REAL_RESULTS_UPDATED_AT}`,
+                subtitle: 'Meu Brasileirão 2027, simulado jogo a jogo',
                 teamLabel: nameOf(champ.id), teamLogo: teamById[champ.id]?.clubLogo, teamColor: teamById[champ.id]?.color,
                 stats: [
                   { label: 'Pontos', value: champ.pts },
                   { label: 'Vitórias', value: champ.v },
-                  { label: 'Saldo', value: `${champ.gp - champ.gc > 0 ? '+' : ''}${champ.gp - champ.gc}` },
+                  { label: 'Saldo', value: saldo },
                 ],
                 highlights: [
                   { label: `Libertadores (${rules.short})`, text: table.slice(0, rules.libSpots).map(r => nameOf(r.id)).join(', ') },
@@ -787,22 +667,22 @@ export function Simulator2026App({ onExit }) {
       <div className="sm-top">
         <div style={{ minWidth: 0 }}>
           <button type="button" className="ng-back" style={{ marginBottom: 14 }} onClick={onExit}><Icon name="chevronLeft" size={14} />Voltar ao menu</button>
-          <span className="ng-mono" style={{ display: 'block' }}>{realFinished ? `Temporada encerrada · tabela final real (${REAL_RESULTS_UPDATED_AT})` : `Tabela real atualizada em ${REAL_RESULTS_UPDATED_AT} · o resto é simulado jogo a jogo`}</span>
-          <h1>Simulador do <em>Brasileirão 2026</em></h1>
+          <span className="ng-mono" style={{ display: 'block' }}>Série A 2027 · 38 rodadas · todos os jogos simulados um a um</span>
+          <h1>Simulador do <em>Brasileirão 2027</em></h1>
         </div>
-        {!realFinished && <button type="button" className="ui-btn ui-btn-ghost ui-btn-md" onClick={() => setConfirmReset(true)} disabled={save.matchIdx === 0}><Icon name="forward" size={16} />Recomeçar da tabela real</button>}
+        <button type="button" className="ui-btn ui-btn-ghost ui-btn-md" onClick={() => setConfirmReset(true)} disabled={save.matchIdx === 0}><Icon name="forward" size={16} />Recomeçar a temporada</button>
       </div>
 
-      {!realFinished && <div className="ng-card sm-strip">
+      <div className="ng-card sm-strip">
         <div className="sm-big">{save.matchIdx} <small>de {totalMatches} jogos</small></div>
-        <div className="sm-rds-scroll">
-          <div className="sm-rds" style={{ gridTemplateColumns: ROUND_GROUPS.map(g => (g.postponed ? '84px' : 'minmax(120px, 1fr)')).join(' ') }}>
+        <div className="sm-rds-scroll" ref={stripRef}>
+          <div className="sm-rds" style={{ gridTemplateColumns: `repeat(${ROUND_GROUPS.length}, minmax(64px, 1fr))` }}>
             {ROUND_GROUPS.map(g => {
               const isCur = g === curGroup && !!nextMatch;
               const done = g.idxs.filter(i => i < save.matchIdx).length;
               return (
-                <button key={g.key} type="button" className="sm-rd" onClick={() => openGroup(g)} aria-label={`${groupLabel(g)}: ${done} de ${g.idxs.length} jogados. Ver jogos`}>
-                  <small>{isCur ? <b>{groupLabel(g)}</b> : groupLabel(g)}{isCur && !g.postponed ? ` · ${done}/${g.idxs.length}` : ''}</small>
+                <button key={g.key} type="button" className="sm-rd" data-cur={isCur ? 1 : undefined} onClick={() => openGroup(g)} aria-label={`Rodada ${g.round}: ${done} de ${g.idxs.length} jogados. Ver jogos`}>
+                  <small>{isCur ? <b>R{g.round}</b> : `R${g.round}`}{isCur ? ` · ${done}/${g.idxs.length}` : ''}</small>
                   <span className="sm-cells">{g.idxs.map(i => <i key={i} className={i < save.matchIdx ? 'sm-cf' : i === save.matchIdx ? 'sm-cn' : ''} />)}</span>
                 </button>
               );
@@ -810,15 +690,15 @@ export function Simulator2026App({ onExit }) {
           </div>
         </div>
         <span className="ng-small">{totalMatches - save.matchIdx} jogo{totalMatches - save.matchIdx === 1 ? '' : 's'} restante{totalMatches - save.matchIdx === 1 ? '' : 's'}</span>
-      </div>}
+      </div>
 
       <div className="sm-lay">
         <div className="sm-lc">
           {hero}
-          {!realFinished && <div className="sm-two">
+          <div className="sm-two">
             <section className="ng-card" ref={roundCardRef} aria-labelledby="sm-round-h" style={{ overflow: 'hidden', scrollMarginTop: 16 }}>
               <div className="ng-ch">
-                <h3 id="sm-round-h">{shownGroup.postponed ? 'Jogo atrasado · R21' : `Rodada ${shownGroup.round}`}</h3>
+                <h3 id="sm-round-h">Rodada {shownGroup.round}</h3>
                 <span className="ng-small">{playedInShown} de {shownGroup.idxs.length} jogado{shownGroup.idxs.length === 1 ? '' : 's'}</span>
               </div>
               <RoundGames games={shownGroup.idxs.map(i => {
@@ -837,70 +717,70 @@ export function Simulator2026App({ onExit }) {
 
             <section className="ng-card" aria-labelledby="sm-disp-h" style={{ overflow: 'hidden' }}>
               <div className="ng-ch"><h3 id="sm-disp-h">Disputas</h3><span className="ng-small">{dsp.maxLeft ? `até ${dsp.maxLeft} pts em jogo por time` : 'tudo decidido'}</span></div>
-              <div className="sm-race">
-                <div className="sm-rr"><span><b>{dsp.title.decided ? 'Campeão' : 'Título'}</b> · {nameOf(dsp.title.leader)}{dsp.title.decided ? '' : ` × ${nameOf(dsp.title.second)}`}</span><b className="sm-num">{dsp.title.decided ? '✓' : `${dsp.title.gap} pts`}</b></div>
-                {!dsp.title.decided && dsp.title.pointsLeft > 0 && (
-                  <div className="sm-bar2" role="img" aria-label={`O líder precisa de ${dsp.title.need} dos ${dsp.title.pointsLeft} pontos restantes`}>
-                    <i style={{ left: 0, width: '100%', background: 'var(--success-soft)' }} />
-                    <i style={{ left: 0, width: `${Math.min(100, (dsp.title.need / dsp.title.pointsLeft) * 100)}%`, background: 'var(--green-2)' }} />
+              {!started ? (
+                <div className="sm-race"><small>A bola ainda não rolou: os 20 times começam com 0 ponto. Novorizontino, Juventude, Vila Nova e Fortaleza estreiam depois de subir da Série B.</small></div>
+              ) : (
+                <>
+                  <div className="sm-race">
+                    <div className="sm-rr"><span><b>{dsp.title.decided ? 'Campeão' : 'Título'}</b> · {nameOf(dsp.title.leader)}{dsp.title.decided ? '' : ` × ${nameOf(dsp.title.second)}`}</span><b className="sm-num">{dsp.title.decided ? '✓' : `${dsp.title.gap} pts`}</b></div>
+                    {!dsp.title.decided && dsp.title.pointsLeft > 0 && (
+                      <div className="sm-bar2" role="img" aria-label={`O líder precisa de ${dsp.title.need} dos ${dsp.title.pointsLeft} pontos restantes`}>
+                        <i style={{ left: 0, width: '100%', background: 'var(--success-soft)' }} />
+                        <i style={{ left: 0, width: `${Math.min(100, (dsp.title.need / dsp.title.pointsLeft) * 100)}%`, background: 'var(--green-2)' }} />
+                      </div>
+                    )}
+                    <small>{dsp.title.text}</small>
                   </div>
-                )}
-                <small>{dsp.title.text}</small>
-              </div>
-              <div className="sm-race">
-                <div className="sm-rr"><span><b>{rules.short}</b> · {nameOf(dsp.g4.a)} × {nameOf(dsp.g4.b)}</span><b className="sm-num">{dsp.g4.gap} pt{dsp.g4.gap === 1 ? '' : 's'}</b></div>
-                <small>{dsp.g4.text}</small>
-              </div>
-              <div className="sm-race">
-                <div className="sm-rr"><span><b>Z4</b> · {dsp.z4.open ? `${dsp.z4.count} times em 4 pts` : 'definido'}</span><b className="sm-num" style={{ color: dsp.z4.open ? 'var(--danger)' : 'var(--ink-2)' }}>{dsp.z4.open ? 'Aberto' : 'Definido'}</b></div>
-                <small>{dsp.z4.text}</small>
-              </div>
+                  <div className="sm-race">
+                    <div className="sm-rr"><span><b>{rules.short}</b> · {nameOf(dsp.g4.a)} × {nameOf(dsp.g4.b)}</span><b className="sm-num">{dsp.g4.gap} pt{dsp.g4.gap === 1 ? '' : 's'}</b></div>
+                    <small>{dsp.g4.text}</small>
+                  </div>
+                  <div className="sm-race">
+                    <div className="sm-rr"><span><b>Z4</b> · {dsp.z4.open ? `${dsp.z4.count} times em 4 pts` : 'definido'}</span><b className="sm-num" style={{ color: dsp.z4.open ? 'var(--danger)' : 'var(--ink-2)' }}>{dsp.z4.open ? 'Aberto' : 'Definido'}</b></div>
+                    <small>{dsp.z4.text}</small>
+                  </div>
+                </>
+              )}
               <div className="sm-race">
                 <div className="sm-rr"><span><b>Últimos resultados</b></span></div>
                 <small>{lastResults.length ? lastResults.map((r, i) => <span key={i} style={{ display: 'block' }}>{resultText(r)}</span>) : 'Nenhum jogo simulado ainda.'}</small>
               </div>
             </section>
-          </div>}
+          </div>
         </div>
 
         <div className="sm-rc">
         <section className="ng-card sm-tbl" aria-labelledby="sm-tbl-h">
-          <div className="sm-tbl-hd"><h3 id="sm-tbl-h">Classificação</h3><span className="ng-small">{realFinished ? 'tabela final, 38 rodadas' : 'setas: posição em relação à tabela real'}</span></div>
+          <div className="sm-tbl-hd"><h3 id="sm-tbl-h">Classificação</h3><span className="ng-small">{started ? 'setas: posição em relação ao início da rodada' : 'todos com 0 ponto'}</span></div>
           <StandingsTable
             rows={table}
-            zoneFor={(pos, total) => zoneFor('A', pos, total, { rules })}
-            prevPositions={baseline}
+            zoneFor={(p, total) => zoneFor('A', p, total, { rules })}
+            prevPositions={started ? roundStartPositions : undefined}
             showForm={false}
             highlightIds={[...hl]}
             renderCrest={(id) => <TeamCrest team={teamById[id]} size={18} />}
             renderTeamName={(row) => nameOf(row.id)}
-            zoneColorFor={(row) => (hasSpot(row.id) ? ZONE_COLORS.g4 : null)}
-            rowLabel={(row, p) => { const q = hasSpot(row.id) && qualifiedInfo(row.id); return q ? `${p}º ${nameOf(row.id)}, já classificado à Libertadores (${q.via})` : undefined; }}
-            caption={realFinished ? 'Classificação final real do Brasileirão 2026' : `Classificação do Brasileirão 2026 após ${save.matchIdx} jogos simulados`}
+            caption={`Classificação do Brasileirão 2027 após ${save.matchIdx} jogos simulados`}
             legend={zoneLegendA(rules)}
-            legendNote={[
-              qualifiedNow.length > 0 && `Barra verde fora da zona: já classificado à Libertadores (${qualifiedNow.map(q => `${nameOf(q.id)}, ${q.via}`).join('; ')})`,
-              atStake.length > 0 && `Se o ${atStake.map(q => nameOf(q.id)).join(' ou o ')} cair, a vaga volta para a tabela e vira G${rules.libSpots + atStake.length}`,
-              rules.libSpots > LIBERTADORES_SPOTS && `${rules.short}: vaga do rebaixado volta para a tabela`,
-              nextMatch && 'Em destaque: os dois times do próximo jogo',
-            ].filter(Boolean).join(' · ') || null}
+            legendNote={nextMatch ? 'Em destaque: os dois times do próximo jogo' : null}
           />
         </section>
 
         <section className="ng-card sm-tbl sm-art" aria-labelledby="sm-art-h">
-          <div className="sm-tbl-hd"><h3 id="sm-art-h">Artilharia</h3><span className="ng-small">{realFinished ? `gols reais da temporada (${REAL_SCORERS_UPDATED_AT})` : `gols reais até ${REAL_SCORERS_UPDATED_AT} + simulados aqui`}</span></div>
-          <ol className="sm-art-list">
-            {artilharia.slice(0, 10).map((r, i) => (
-              <li key={r.key}>
-                <span className="sm-art-pos">{i + 1}</span>
-                <TeamCrest team={teamById[r.teamId]} size={18} />
-                <span className="sm-art-nm"><b>{playerLabel(r.name)}</b><small>{nameOf(r.teamId)}</small></span>
-                <span className="sm-art-sim" title="Gols nos jogos simulados">{r.sim ? `+${r.sim}` : ''}</span>
-                <b className="sm-art-tot" aria-label={`${r.total} gols, ${r.goals} reais e ${r.sim} simulados`}>{r.total}</b>
-              </li>
-            ))}
-          </ol>
-          <p className="ng-small" style={{ margin: 0 }}>{realFinished ? 'Top 20 real (Placar), temporada completa.' : 'Top 20 real (Placar). Nos jogos simulados, cada artilheiro marca no ritmo que tem na vida real.'}</p>
+          <div className="sm-tbl-hd"><h3 id="sm-art-h">Artilharia</h3><span className="ng-small">gols nos jogos simulados</span></div>
+          {artilharia.length ? (
+            <ol className="sm-art-list">
+              {artilharia.slice(0, 10).map((r, i) => (
+                <li key={r.key}>
+                  <span className="sm-art-pos">{i + 1}</span>
+                  <TeamCrest team={teamById[r.teamId]} size={18} />
+                  <span className="sm-art-nm"><b>{playerLabel(r.name)}</b><small>{nameOf(r.teamId)}</small></span>
+                  <span className="sm-art-sim" />
+                  <b className="sm-art-tot" aria-label={`${r.total} gols`}>{r.total}</b>
+                </li>
+              ))}
+            </ol>
+          ) : <p className="ng-small" style={{ margin: 0 }}>Ninguém marcou ainda. A artilharia aparece com os primeiros gols.</p>}
         </section>
         </div>
       </div>
@@ -916,8 +796,8 @@ export function Simulator2026App({ onExit }) {
 
       {confirmReset && (
         <Modal onClose={() => setConfirmReset(false)} maxWidth={420} labelledBy="sm-reset-h">
-          <h3 id="sm-reset-h" style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 24, margin: '0 0 8px' }}>Recomeçar da tabela real?</h3>
-          <p style={{ color: 'var(--muted)', margin: '0 0 18px', lineHeight: 1.5 }}>Os {save.matchIdx} jogo{save.matchIdx === 1 ? '' : 's'} já simulado{save.matchIdx === 1 ? '' : 's'} são apagados e a simulação recomeça com novos resultados.</p>
+          <h3 id="sm-reset-h" style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 24, margin: '0 0 8px' }}>Recomeçar a temporada?</h3>
+          <p style={{ color: 'var(--muted)', margin: '0 0 18px', lineHeight: 1.5 }}>Os {save.matchIdx} jogo{save.matchIdx === 1 ? '' : 's'} já simulado{save.matchIdx === 1 ? '' : 's'} são apagados e a temporada recomeça da rodada 1, com novos resultados.</p>
           <div style={{ display: 'flex', gap: 10 }}>
             <button type="button" className="ui-btn ui-btn-ghost ui-btn-md" style={{ flex: 1 }} onClick={() => setConfirmReset(false)} autoFocus>Cancelar</button>
             <button type="button" className="ui-btn ui-btn-danger ui-btn-md" style={{ flex: 1 }} onClick={handleSimulateAgain}>Recomeçar</button>

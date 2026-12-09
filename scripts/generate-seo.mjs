@@ -230,7 +230,7 @@ function renderHomeBody() {
           <li><strong>Copa do Brasil Lendária.</strong> Mata-mata de 32 times, ida e volta, pênaltis e final em jogo único. O jogo guarda o seu recorde pessoal: até onde você já chegou e com qual time.</li>
           <li><strong>Brasileirão Atual.</strong> Os 20 clubes da Série A 2026 com os elencos reais. Todo dia sai uma missão nova a partir da tabela verdadeira, como tirar um time do Z4 a poucas rodadas do fim.</li>
           <li><strong>Modo Carreira.</strong> Assuma um dos 40 clubes da Série A e da Série B: orçamento, folha salarial, contratos, mercado de transferências, empréstimos, categoria de base, lesões e uma diretoria que cobra resultado.</li>
-          <li><strong>Simulador do Brasileirão 2026.</strong> Parte da tabela real e simula o restante do campeonato jogo a jogo, com a artilharia real somada aos gols simulados.</li>
+          <li><strong>Simulador do Brasileirão 2027.</strong> A Série A 2027 com os quatro que subiram da Série B e sem os quatro que caíram: simule as 38 rodadas jogo a jogo, ao vivo ou só o resultado, com classificação e artilharia.</li>
           <li><strong>Supercopa do dia.</strong> Um confronto por dia contra um time lendário, igual para todo mundo, com sequência de dias e ranking do dia. Domingo é dia de chefão.</li>
           <li><strong>Modo Livre.</strong> Crie o seu torneio: escolha os times de qualquer época, o formato (pontos corridos ou mata-mata) e o nome.</li>
           <li><strong>Jogar com amigos.</strong> Salas online, partida rápida com quem estiver online (X1, Brasileirão ou Copa) e desafio por link.</li>

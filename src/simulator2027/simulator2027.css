@@ -10,7 +10,7 @@
 .sm-strip { padding: 16px 22px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 24px; align-items: center; }
 .sm-big { font-family: var(--font-serif); font-size: 34px; line-height: 1; white-space: nowrap; }
 .sm-big small { font-family: var(--font-body); font-size: 13px; color: var(--muted); }
-.sm-rds-scroll { min-width: 0; }
+.sm-rds-scroll { min-width: 0; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
 .sm-rds { display: grid; gap: 14px; }
 .sm-rd { border: none; background: none; padding: 4px 0; text-align: left; cursor: pointer; font-family: var(--font-body); min-width: 0; border-radius: 6px; }
 .sm-rd small { display: block; font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; white-space: nowrap; }

@@ -3,7 +3,7 @@ import Peer from 'peerjs';
 import * as api from './api.js';
 import { TEAMS, isLegendaryTeam } from './data/teams.js';
 import { SERIE_A_2026_FIXTURES } from './data/serie-a-2026-fixtures.js';
-import { Simulator2026App } from './simulator2026/Simulator2026App.jsx';
+import { Simulator2027App } from './simulator2027/Simulator2027App.jsx';
 // Times de 2026 (elenco real, Brasileirão Atual) não são "lendários" — só
 // aparecem no modo Brasileirão Atual 2026 (que lê TEAMS/SERIE_A_2026_TEAM_IDS
 // direto). Todo pool do modo clássico (sorteio padrão, Modo Livre, "já sei
@@ -2823,8 +2823,8 @@ export default function App() {
   // sem nenhum clube escolhido: simula a liga INTEIRA rodada a rodada, não
   // um clube só (pedido explícito do usuário 2026-11-12: "literalmente
   // TODOS OS JOGOS QUE FALTAM... não de um só time"). Ver
-  // src/simulator2026/Simulator2026App.jsx.
-  const [simulator2026Open, setSimulator2026Open] = useState(false);
+  // src/simulator2027/Simulator2027App.jsx (o de 2026 saiu quando a temporada real acabou).
+  const [simulatorOpen, setSimulatorOpen] = useState(false);
   // Modo Livre: restringe o pool do draft aos times escolhidos pelo próprio
   // usuário (em vez do sorteio rolar entre os 200) — null = sem restrição
   // (comportamento padrão, sorteia entre todos). Não é um `gameMode` à
@@ -7209,7 +7209,7 @@ export default function App() {
   // sites desse estilo (menu/dashboard, não uma landing page larga).
   // Fluxo de novo jogo (redesenho 2026-11-13): esquema e draft têm o próprio
   // contêiner largo (ng-wrap/ng-dwrap), então o <main> não limita a largura.
-  const wideMainMaxWidth = (simulator2026Open || phase === 'formation' || phase === 'draft') ? 1440 : multiPhase ? null : (phase === 'intro' || phase === 'playing') ? 1240 : ['squad', 'transfer'].includes(phase) ? 1100 : null;
+  const wideMainMaxWidth = (simulatorOpen || phase === 'formation' || phase === 'draft') ? 1440 : multiPhase ? null : (phase === 'intro' || phase === 'playing') ? 1240 : ['squad', 'transfer'].includes(phase) ? 1100 : null;
   const classicModeLabel = multiPhase ? 'Multiplayer' : isDuel ? 'Duelo 1x1' : (isLinkChallenge || linkCreate) ? 'Desafio por link' : isDailyChallenge ? 'Supercopa do dia' : (isSerieAtual && activeMission) ? `Desafio do dia · ${activeMission.verb}` : (isSerieAtual || gameMode === 'atual2026') ? 'Brasileirão Atual' : (livreTeamIds?.length ? (livreTournament?.name || 'Modo Livre') : gameMode === 'copa' ? 'Copa do Brasil Lendária' : 'Brasileirão Lendário');
   const classicStep = { formation: 'Esquema tático', draft: 'Draft', squad: 'Capitão' }[phase] || null;
   // Liga em andamento: "{modo} › Rodada N" (a Copa tem o próprio fluxo)
@@ -7248,7 +7248,7 @@ export default function App() {
         brandTitle="Voltar ao menu inicial"
         showSub={!careerOpen}
         wide={careerOpen}
-        crumb={simulator2026Open ? { root: 'Início', current: 'Simulador 2026' }
+        crumb={simulatorOpen ? { root: 'Início', current: 'Simulador 2027' }
           : (!careerOpen && (classicStep || leagueCrumb || newGameCrumb)) ? { root: (classicStep || leagueCrumb) ? classicModeLabel : newGameCrumb, current: classicStep || leagueCrumb || 'Novo jogo' }
             : (careerOpen && (careerHud?.active || careerHud?.crumb)) ? { root: careerHud.crumb?.root || 'Modo Carreira', current: careerHud.crumb?.section || careerHud.section || `${careerHud.clubLabel} · Temporada ${careerHud.season}` }
               : null}
@@ -7432,8 +7432,8 @@ export default function App() {
         <AchievementToast achievements={newAchievements} onClose={() => setNewAchievements([])} />
       )}
 
-      {simulator2026Open ? (
-        <Simulator2026App onExit={() => setSimulator2026Open(false)} />
+      {simulatorOpen ? (
+        <Simulator2027App onExit={() => setSimulatorOpen(false)} />
       ) : careerOpen ? (
         <CareerApp onExit={() => setCareerOpen(false)} onHudChange={setCareerHud} />
       ) : (
@@ -7518,7 +7518,7 @@ export default function App() {
             atualMissionAlreadyPlayed={atualMissionAlreadyPlayed}
             onOpenAtualMission={() => setShowAtualMission(true)}
             onOpenSerieAtual={() => setShowSerieAtualPicker(true)}
-            onOpenSimulator2026={() => { trackStartMatch('simulador_2026'); setSimulator2026Open(true); }}
+            onOpenSimulator2026={() => { trackStartMatch('simulador_2027'); setSimulatorOpen(true); }}
             livreTeamIds={livreTeamIds}
             onClearLivre={() => { setLivreTeamIds(null); setLivreTournament(null); }}
             onOpenLivrePicker={() => setShowLivrePicker(true)}
@@ -11901,6 +11901,12 @@ function RankingPage({ onBack, myUsername, myTeamColor }) {
 // visto (guardado em localStorage). Atualize essa lista a cada leva de
 // novidades relevante pro jogador (não precisa registrar todo commit interno).
 const WHATS_NEW = [
+  {
+    id: '2026-12-simulador-2027',
+    date: 'Dezembro de 2026',
+    title: 'Chegou o Simulador do Brasileirão 2027',
+    desc: 'O Simulador 2026 deu lugar ao de 2027. A Série A 2027 já tem quem subiu da Série B (Novorizontino, Juventude, Vila Nova e Fortaleza) e não tem quem caiu (Botafogo, Internacional, Remo e Chapecoense). São as 38 rodadas, 380 jogos, simulados um a um do zero, ao vivo ou só o resultado, com classificação, disputas e artilharia.',
+  },
   {
     id: '2026-12-penaltis',
     date: 'Dezembro de 2026',
