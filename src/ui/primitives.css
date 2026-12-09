@@ -14,7 +14,7 @@
 .ui-seg-sm button { height: 30px; padding: 0 10px; font-size: 12.5px; }
 .ui-seg-dark { background: rgba(255,255,255,.08); }
 .ui-seg-dark button { color: #DCE7E0; font-family: var(--font-mono); }
-.ui-seg-dark button.ui-seg-on { background: #fff; color: var(--ink); box-shadow: none; }
+.ui-seg-dark button.ui-seg-on { background: #fff; color: #0F1F17; box-shadow: none; }
 
 .ui-chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .ui-chip { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); background: var(--surface); cursor: pointer; font-family: var(--font-body); white-space: nowrap; }

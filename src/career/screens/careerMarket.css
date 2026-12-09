@@ -103,7 +103,7 @@
 .mk-sheet-bg, .mk-sheet-head { display: none; }
 .mk-prop { background: var(--surface); border: 1px solid #E6D6AE; border-radius: 16px; padding: 16px 18px; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 22px; }
 .mk-prop h5 { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; margin: 0 0 8px; }
-.mk-moneyin { height: 46px; border: 1px solid var(--line-strong); border-radius: 12px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #fff; font-family: var(--font-serif); font-size: 20px; color: var(--muted); }
+.mk-moneyin { height: 46px; border: 1px solid var(--line-strong); border-radius: 12px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: var(--surface); font-family: var(--font-serif); font-size: 20px; color: var(--muted); }
 .mk-moneyin input { border: none; outline: none; background: none; font-family: var(--font-serif); font-size: 20px; color: var(--ink); width: 100%; min-width: 0; }
 .mk-moneyin input:focus { box-shadow: none !important; }
 .mk-moneyin:focus-within { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(194,154,69,0.18); }

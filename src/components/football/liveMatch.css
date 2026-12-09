@@ -50,7 +50,7 @@
 .fb-lv-ctrl { display: flex; gap: 10px; align-items: center; margin-top: 18px; flex-wrap: wrap; }
 .fb-lv-seg { display: flex; background: rgba(255,255,255,.08); border-radius: 12px; padding: 3px; gap: 2px; flex-shrink: 0; }
 .fb-lv-seg button { height: 34px; padding: 0 12px; display: flex; align-items: center; border-radius: 9px; font-size: 12.5px; color: #DCE7E0; font-family: var(--font-mono); border: none; background: none; cursor: pointer; }
-.fb-lv-seg button.fb-lv-seg-on { background: #fff; color: var(--ink); }
+.fb-lv-seg button.fb-lv-seg-on { background: #fff; color: #0F1F17; }
 .fb-lv-btn { height: 42px; border-radius: 999px; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 13.5px; cursor: pointer; font-family: var(--font-body); border: none; white-space: nowrap; flex-shrink: 0; }
 .fb-lv-btn-o { border: 1px solid rgba(255,255,255,.25); color: #fff; background: none; }
 .fb-lv-btn-g { background: var(--gold); color: #fff; margin-left: auto; }
@@ -85,7 +85,7 @@
 .fb-lv-subs-q i { width: 7px; height: 7px; border-radius: 2px; background: rgba(255,255,255,.18); }
 .fb-lv-subs-q i.on { background: var(--gold); }
 .fb-lv-ev-s { width: 20px; height: 20px; top: 4px; background: #3F74AE; color: #fff; border: 2px solid #fff; }
-.fb-lv-toast { position: absolute !important; left: 50%; top: 14px; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 8px; background: #fff; color: var(--ink); border-radius: 999px; padding: 8px 16px 8px 8px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.22); white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; animation: fb-lv-toast-in .25s ease-out; }
+.fb-lv-toast { position: absolute !important; left: 50%; top: 14px; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 8px; background: #fff; color: #0F1F17; border-radius: 999px; padding: 8px 16px 8px 8px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.22); white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; animation: fb-lv-toast-in .25s ease-out; }
 .fb-lv-toast b { font-weight: 600; }
 .fb-lv-toast-ic { width: 26px; height: 26px; border-radius: 50%; background: var(--green); color: var(--gold); display: grid; place-items: center; flex-shrink: 0; }
 .fb-lv-toast-m { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); }

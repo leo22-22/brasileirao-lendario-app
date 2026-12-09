@@ -62,7 +62,7 @@
 .st-p-ok { background: var(--success-soft); color: var(--success); }
 .st-p-bad { background: var(--danger-soft); color: var(--danger); }
 .st-menu-wrap { position: absolute; right: 12px; top: 12px; }
-.st-menu-btn { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.92); display: grid; place-items: center; color: var(--ink-2); font-size: 16px; letter-spacing: 1px; border: 1px solid rgba(15,31,23,.18); cursor: pointer; }
+.st-menu-btn { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.92); display: grid; place-items: center; color: #3A463F; font-size: 16px; letter-spacing: 1px; border: 1px solid rgba(15,31,23,.18); cursor: pointer; }
 .st-menu { position: absolute; right: 0; top: 38px; z-index: 5; min-width: 150px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: 0 16px 34px -16px rgba(15,31,23,.45); padding: 6px; display: flex; flex-direction: column; }
 .st-menu button { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 10px; border: none; background: none; border-radius: 8px; font-family: var(--font-body); font-size: 13.5px; color: var(--ink); cursor: pointer; text-align: left; }
 .st-menu button:hover { background: var(--bg); }

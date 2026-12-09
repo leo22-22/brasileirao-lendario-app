@@ -2832,21 +2832,37 @@ export default function App() {
   // parte: continua sendo Brasileirão/Copa por baixo, só muda de ONDE o
   // draft sorteia.
   const [livreTeamIds, setLivreTeamIds] = useState(_sv?.livreTeamIds ?? null);
-  // Criador de torneio do Modo Livre: { name, format: 'liga2'|'liga1'|'mata', size }.
+  // Legado: criador de torneio antigo ({ name, format, size }); saves antigos ainda podem ter.
   // Os times escolhidos (livreTeamIds) formam o torneio de verdade.
   const [livreTournament, setLivreTournament] = useState(_sv?.livreTournament ?? null);
   const [showLivrePicker, setShowLivrePicker] = useState(false);
-  // Pool de onde o draft sorteia — os 200 de sempre, ou só os 16 do Modo
-  // Livre quando configurado. Usado nos 3 pontos que rolam um novo time
+  // Pool de onde o draft sorteia — o acervo inteiro, ou só os times (2 a 16)
+  // escolhidos no Modo Livre. Usado nos 3 pontos que rolam um novo time
   // (primeiro sorteio, pular, e o auto-sorteio depois de escalar um jogador).
   const draftPool = livreTeamIds ? LEGACY_TEAMS.filter(t => livreTeamIds.includes(t.id)) : LEGACY_TEAMS;
-  // Sorteio do draft: no Modo Livre, se os times escolhidos acabarem antes
-  // de fechar o elenco (são poucos, um jogador por time), completa com o
-  // acervo — senão o draft terminava com vaga vazia.
+  // Sorteio do draft. No Modo Livre os times escolhidos nunca saem do
+  // sorteio: giram em rodízio (cada um aparece uma vez por volta, e o mesmo
+  // não vem duas vezes seguidas — com 2 times, alterna entre os dois). Se
+  // nenhum time escolhido tiver mais ninguém que caiba nas vagas que faltam
+  // (ex.: só falta goleiro e todos já foram usados), completa com o acervo
+  // pra o draft não travar.
   const draftCandidates = (excludeIds) => {
-    const fromPool = draftPool.filter(t => !excludeIds.includes(t.id));
-    if (fromPool.length || !livreTeamIds) return fromPool;
-    return LEGACY_TEAMS.filter(t => !excludeIds.includes(t.id));
+    if (!livreTeamIds) return draftPool.filter(t => !excludeIds.includes(t.id));
+    const pool = draftPool;
+    if (!pool.length) return LEGACY_TEAMS.filter(t => !excludeIds.includes(t.id));
+    const poolIds = new Set(pool.map(t => t.id));
+    const used = excludeIds.filter(id => poolIds.has(id));
+    const inLap = new Set(used.slice(used.length - (used.length % pool.length)));
+    const last = used[used.length - 1];
+    let cands = pool.filter(t => !inLap.has(t.id));
+    if (cands.length > 1) cands = cands.filter(t => t.id !== last);
+    const fits = (t) => t.players.some(pl => eligibleSlotsForPlayer(pl).length > 0);
+    const fitting = cands.filter(fits);
+    if (fitting.length) return fitting;
+    const anyFromPool = pool.filter(t => t.id !== last && fits(t));
+    if (anyFromPool.length) return anyFromPool;
+    const outside = LEGACY_TEAMS.filter(t => !poolIds.has(t.id) && !excludeIds.includes(t.id) && fits(t));
+    return outside.length ? outside : cands;
   };
   const [isRolling, setIsRolling] = useState(false);
   const [rollingPreview, setRollingPreview] = useState(null);
@@ -2908,7 +2924,7 @@ export default function App() {
     setAuthLoading(true);
     api.fetchMe()
       .then(data => {
-        if (!data?.user) throw new Error('Resposta invalida ao restaurar sessao.');
+        if (!data?.user) throw new Error('Resposta inválida ao restaurar a sessão.');
         if (!cancelled) setCurrentUser(data.user);
       })
       .catch(() => { if (!cancelled) { api.clearToken(); setAuthToken(null); } })
@@ -4412,10 +4428,10 @@ export default function App() {
   // Reposicionar TÁTICA (não substituição) durante a partida: arrasta um
   // titular já em campo pra outra vaga também titular — ex.: perdendo de
   // 1x0, tira o ME e coloca na vaga de PE, tira o MD e coloca na de PD,
-  // avançando o time sem gastar nenhuma troca com o banco. Só aceita se os
-  // DOIS conseguem trocar de lugar de verdade (cada um jogando na posição
-  // do outro); banco continua exclusivo da substituição normal
-  // (applyLiveSub) — são gestos e telas diferentes de propósito.
+  // avançando o time sem gastar nenhuma troca com o banco. Vale trocar
+  // mesmo fora de posição (improvisar um ponta, como no jogo de verdade): o
+  // campo marca quem está improvisado com a bolinha vermelha. Banco continua
+  // exclusivo da substituição normal (applyLiveSub).
   const moveLiveLineupSlot = (sourceKey, targetKey) => {
     if (!sourceKey || !targetKey || sourceKey === targetKey) return;
     const lineup = liveLineupRef.current || {};
@@ -4425,7 +4441,6 @@ export default function App() {
     const targetMeta = pitchSlots.find(s => s.key === targetKey);
     const srcMeta = pitchSlots.find(s => s.key === sourceKey);
     if (!targetMeta || !srcMeta) return;
-    if (!player.pos.includes(targetMeta.realPos) || !occupant.pos.includes(srcMeta.realPos)) return;
     const nextStarter = { ...occupant, slotKey: sourceKey };
     const nextTarget = { ...player, slotKey: targetKey };
     const next = { ...lineup, [sourceKey]: nextStarter, [targetKey]: nextTarget };
@@ -4435,6 +4450,61 @@ export default function App() {
     // que a próxima rodada reconstrói o campo a partir dele.
     setPitch(prev => ({ ...prev, [sourceKey]: nextStarter, [targetKey]: nextTarget }));
   };
+
+  // Troca de esquema na pausa (aba Ajuste tático): monta as vagas do esquema
+  // novo e distribui os MESMOS titulares — primeiro quem joga naquela posição
+  // (quem tem menos opções escolhe antes), depois o resto pela vaga mais
+  // perto de onde estava. Quem sobrar numa posição que não é a dele fica
+  // improvisado (bolinha vermelha). Banco e capitão (o jogador) se mantêm.
+  const changeLiveFormation = (newKey) => {
+    if (!FORMATIONS[newKey] || newKey === formationKey) return;
+    const lineup = liveLineupRef.current || {};
+    const oldMeta = Object.fromEntries(pitchSlots.map(sl => [sl.key, sl]));
+    const starters = Object.entries(lineup)
+      .filter(([k, pl]) => pl && !pl.isBench && oldMeta[k] && !oldMeta[k].isBench)
+      .map(([k, pl]) => ({ pl, from: oldMeta[k] }));
+    const newSlots = buildPitchSlots(newKey);
+    const assigned = {};
+    const free = new Set(newSlots.map(sl => sl.key));
+    const left = [...starters].sort((a, b) => (a.pl.pos?.length || 0) - (b.pl.pos?.length || 0));
+    const dist = (a, b) => Math.hypot((a.x ?? 50) - (b.x ?? 50), (a.y ?? 50) - (b.y ?? 50));
+    // 1ª passada: posição natural (a mais perto, se houver mais de uma vaga).
+    for (let i = 0; i < left.length; i++) {
+      const st = left[i];
+      const opts = newSlots.filter(sl => free.has(sl.key) && st.pl.pos?.includes(sl.realPos));
+      if (!opts.length) continue;
+      const best = opts.reduce((a, b) => (dist(b, st.from) < dist(a, st.from) ? b : a));
+      assigned[best.key] = st.pl; free.delete(best.key); left.splice(i, 1); i--;
+    }
+    // 2ª passada: improvisados, pela vaga livre mais próxima.
+    for (const st of left) {
+      const opts = newSlots.filter(sl => free.has(sl.key));
+      if (!opts.length) break;
+      const best = opts.reduce((a, b) => (dist(b, st.from) < dist(a, st.from) ? b : a));
+      assigned[best.key] = st.pl; free.delete(best.key);
+    }
+    const benchSlots = pitchSlots.filter(sl => sl.isBench);
+    const next = {};
+    for (const [k, pl] of Object.entries(lineup)) if (pl?.isBench || oldMeta[k]?.isBench) next[k] = pl;
+    for (const [k, pl] of Object.entries(assigned)) next[k] = { ...pl, slotKey: k };
+    const capName = captainSlot ? lineup[captainSlot]?.name : null;
+    const newCapKey = capName ? Object.keys(assigned).find(k => assigned[k].name === capName) : null;
+    liveLineupRef.current = next;
+    setLiveLineup(next);
+    setPitchSlots([...newSlots, ...benchSlots]);
+    setFormationKey(newKey);
+    setCustomFormation(null);
+    if (newCapKey) setCaptainSlot(newCapKey);
+    // `pitch` guarda também quem não está na partida (ex.: expulso fica fora
+    // de liveLineup): reconstrói só a parte titular, mantém o banco.
+    setPitch(prev => {
+      const out = {};
+      for (const [k, pl] of Object.entries(prev)) if (pl?.isBench || oldMeta[k]?.isBench) out[k] = pl;
+      for (const [k, pl] of Object.entries(assigned)) out[k] = { ...pl, slotKey: k };
+      return out;
+    });
+  };
+  const liveTactics = { formationKey, onChangeFormation: changeLiveFormation };
 
   // Arrastar-e-soltar dentro da partida ao vivo — mesmo padrão do arrastar
   // de fora de campo (handleSlotPointerDown/dragOverKey, ver mais acima),
@@ -4566,7 +4636,8 @@ export default function App() {
     else rollWithAnimation(shuffle2(candidates)[0], candidates);
   };
 
-  // Adversários da temporada: no Modo Livre com torneio, exatamente os times
+  // Adversários da temporada: sorteio do acervo inteiro (o branch do torneio
+  // só existe pra saves antigos do criador de torneio).
   // escolhidos; fora dele, sorteio do acervo inteiro (como sempre foi).
   const buildSeasonOpponents = (neededAI) => {
     let source;
@@ -6348,16 +6419,16 @@ export default function App() {
     if (startingLivreRef.current) { setLivreTeamIds(startingLivreRef.current.ids); setLivreTournament(startingLivreRef.current.tournament); }
     setPhase('formation');
   };
-  // Modo Livre: confirmar os 16 times já começa o campeonato (antes só
-  // fechava o modal e voltava pra home sem iniciar nada).
-  const startLivre = ({ ids, format, size, name }) => {
-    const tournament = { name: name || 'Modo Livre', format, size };
+  // Modo Livre: os times escolhidos (2 a 16) só definem o sorteio do draft
+  // (rodízio, ver draftCandidates). O campeonato é o Brasileirão Lendário de
+  // sempre: o seu time e 19 adversários sorteados do acervo inteiro.
+  const startLivre = (ids) => {
     setLivreTeamIds(ids);
-    setLivreTournament(tournament);
-    setGameMode(format === 'mata' ? 'copa' : 'brasileirao');
+    setLivreTournament(null);
+    setGameMode('serieab');
     setShowLivrePicker(false);
-    goToFormationPicker(ids, tournament);
-    trackEvent('livre_tournament_created', { format, size });
+    goToFormationPicker(ids, null);
+    trackEvent('livre_started', { teams: ids.length });
   };
 
   // Nova temporada com o mesmo elenco
@@ -7397,7 +7468,6 @@ export default function App() {
       {showLivrePicker && (
         <LivreTeamPickerModal
           initialSelected={livreTeamIds || []}
-          initialTournament={livreTournament}
           onClose={() => setShowLivrePicker(false)}
           onConfirm={startLivre}
         />
@@ -7740,6 +7810,7 @@ export default function App() {
             manualSubs={manualSubs}
             onLiveSlotPointerDown={handleLiveSlotPointerDown}
             liveDragOverKey={liveDragOverKey}
+            liveTactics={liveTactics}
             bracketAdvance={bracketAdvance}
             onDismissBracketAdvance={dismissBracketAdvance}
             difficulty={difficulty}
@@ -10177,23 +10248,12 @@ function TeamPickerModal(props) {
 }
 
 // Modo Livre: o mesmo seletor do Time pronto (ReadyMadeTeamModal), em modo de
-// seleção múltipla, virou o criador de torneio (formato, tamanho e nome).
-function LivreTeamPickerModal({ onClose, onConfirm, initialSelected = [], initialTournament = null }) {
+// seleção múltipla: escolhe de 2 a 16 times pro sorteio do draft.
+function LivreTeamPickerModal({ onClose, onConfirm, initialSelected = [] }) {
   return (
     <ReadyMadeTeamModal
       onClose={onClose}
-      multi={{
-        initial: initialSelected,
-        initialFormat: initialTournament?.format || 'liga2',
-        initialSize: initialTournament?.size || 16,
-        initialName: initialTournament?.name && initialTournament.name !== 'Modo Livre' ? initialTournament.name : '',
-        formats: [
-          { id: 'liga2', label: 'Pontos corridos', sub: 'Ida e volta · todos contra todos', sizes: [8, 12, 16, 20] },
-          { id: 'liga1', label: 'Pontos corridos · turno único', sub: 'Um jogo contra cada time', sizes: [8, 12, 16, 20] },
-          { id: 'mata', label: 'Mata-mata', sub: '32 times · ida e volta, final em jogo único', sizes: [32] },
-        ],
-        onConfirm,
-      }}
+      multi={{ initial: initialSelected, minPick: 2, maxPick: 16, onConfirm }}
     />
   );
 }
@@ -10213,7 +10273,7 @@ function CustomFormationBuilder(props) {
   return <CustomFormationModal {...props} />;
 }
 
-function Pitch({ pitch, pitchSlots, highlightSlots = [], previewSlots = [], onClickSlot, onUnplace, myTeamColor, captainSlot, onSlotPointerDown, dragOverKey, variant, targetName }) {
+function Pitch({ pitch, pitchSlots, highlightSlots = [], previewSlots = [], onClickSlot, onUnplace, myTeamColor, captainSlot, onSlotPointerDown, dragOverKey, variant, targetName, showOffPosition = false }) {
   const mc = teamInk(myTeamColor || '#C29A45');
   const dark = needsDark(mc);
   const highlightKeys = new Set(highlightSlots.map(s => s.key));
@@ -10355,6 +10415,9 @@ function Pitch({ pitch, pitchSlots, highlightSlots = [], previewSlots = [], onCl
                   <span style={{ position: 'absolute', top: -7, right: -6, fontSize: 11, lineHeight: 1, filter: 'drop-shadow(0 1px 2px rgba(15,31,23,0.18))' }}>
                     <Icon name="star" size={11} />
                   </span>
+                )}
+                {showOffPosition && occupant && Array.isArray(occupant.pos) && !occupant.pos.includes(slot.realPos) && (
+                  <span className="pitch-offpos" role="img" aria-label={`${occupant.name} fora de posição (joga de ${occupant.pos.join('/')})`} title={`Fora de posição: joga de ${occupant.pos.join('/')}`} />
                 )}
                 {occupant ? (
                   <span style={{ fontSize: 8, fontWeight: 700, color: dark ? '#0F1F17' : '#fff', textAlign: 'center', lineHeight: 1.15, padding: '0 3px', maxWidth: 42, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} className="pitch-spot-name" title={occupant.name}>
@@ -11961,6 +12024,18 @@ function RankingPage({ onBack, myUsername, myTeamColor }) {
 // novidades relevante pro jogador (não precisa registrar todo commit interno).
 const WHATS_NEW = [
   {
+    id: '2026-12-modo-livre-rodizio',
+    date: 'Dezembro de 2026',
+    title: 'Modo Livre: você escolhe os times do sorteio',
+    desc: 'Agora você escolhe de 2 a 16 times de qualquer época, e o sorteio do draft fica só entre eles, em rodízio: nenhum time escolhido sai do sorteio. Com 2 times, ele alterna entre os dois até fechar o elenco. No campeonato, você enfrenta 19 adversários sorteados do acervo inteiro.',
+  },
+  {
+    id: '2026-12-ajuste-tatico',
+    date: 'Dezembro de 2026',
+    title: 'Ajuste tático na pausa: troque o esquema e improvise',
+    desc: 'Na pausa do jogo, a aba Ajuste tático ganhou a troca de esquema: escolha outro e o time se reorganiza na hora. Também dá para arrastar qualquer titular para outra vaga, mesmo fora de posição (um ponta num time que não tinha ponta, por exemplo). Quem está improvisado aparece com uma bolinha vermelha. Nada disso gasta troca.',
+  },
+  {
     id: '2026-12-desafio-do-dia-2027',
     date: 'Dezembro de 2026',
     title: 'Desafio do dia agora é no Brasileirão 2027',
@@ -12661,7 +12736,7 @@ function MultiplayerChatWidget({ messages, myPid, open, onToggle, onSendText, on
 
 // Painel de substituição / ajuste tático durante o jogo (pausado). Extraído
 // do LiveMatchBox para ser usado também pela aba Partida da liga.
-function LiveSubPanel({ myTeamId, liveEvents, forcedSubReason, liveLineup, onApplySub, subbedOutNames, manualSubs = [], minute = 0, myTeamColor, pitchSlots, myUnavailableNames, onLiveSlotPointerDown, liveDragOverKey, onResume, header }) {
+function LiveSubPanel({ myTeamId, liveEvents, forcedSubReason, liveLineup, onApplySub, subbedOutNames, manualSubs = [], minute = 0, myTeamColor, pitchSlots, myUnavailableNames, onLiveSlotPointerDown, liveDragOverKey, liveTactics, onResume, header }) {
   // Visual em game/SubstitutionModal.jsx; aqui só liga o campo de arrastar
   // do ajuste tático (Pitch deste arquivo) e repassa as regras/handlers.
   return (
@@ -12679,13 +12754,25 @@ function LiveSubPanel({ myTeamId, liveEvents, forcedSubReason, liveLineup, onApp
       onApplySub={onApplySub}
       onResume={onResume}
       tacticalPitch={onLiveSlotPointerDown ? (
-        <Pitch pitch={liveLineup} pitchSlots={pitchSlots || []} myTeamColor={myTeamColor} onSlotPointerDown={onLiveSlotPointerDown} dragOverKey={liveDragOverKey} />
+        <div className="tac-wrap">
+          {liveTactics?.onChangeFormation && (
+            <label className="tac-form">
+              <span>Esquema</span>
+              <select value={FORMATIONS[liveTactics.formationKey] ? liveTactics.formationKey : ''} onChange={e => liveTactics.onChangeFormation(e.target.value)}>
+                {!FORMATIONS[liveTactics.formationKey] && <option value="" disabled>Personalizado</option>}
+                {Object.entries(FORMATIONS).map(([k, f]) => <option key={k} value={k}>{f.label}</option>)}
+              </select>
+            </label>
+          )}
+          <Pitch pitch={liveLineup} pitchSlots={pitchSlots || []} myTeamColor={myTeamColor} onSlotPointerDown={onLiveSlotPointerDown} dragOverKey={liveDragOverKey} showOffPosition />
+          <p className="tac-legend"><i aria-hidden="true" /> Fora de posição. Vale improvisar: arraste um titular pra outra vaga ou troque o esquema.</p>
+        </div>
       ) : <p style={{ color: 'var(--muted)', fontSize: 13 }}>Ajuste tático indisponível neste jogo.</p>}
     />
   );
 }
 
-function LiveMatchBox({ phaseLabel, um, homeTeam, awayTeam, myTeamId, myTeamBadge, myTeamLogo, mc, liveScore, clockDisplay, isSimulating, roundDone, liveEvents, simSpeed, onSetSpeed, simMode, onSetSimMode, autoCountdown, onStartRound, roundLabel, isPaused, onPause, onResume, showSubPanel, forcedSubReason, liveLineup, subSelectStarter, onSelectSubStarter, onApplySub, subbedOutNames, manualSubs = [], myTeamColor, onSimulateAll, pitchSlots, myUnavailableNames, onViewTeam, onLiveSlotPointerDown, liveDragOverKey }) {
+function LiveMatchBox({ phaseLabel, um, homeTeam, awayTeam, myTeamId, myTeamBadge, myTeamLogo, mc, liveScore, clockDisplay, isSimulating, roundDone, liveEvents, simSpeed, onSetSpeed, simMode, onSetSimMode, autoCountdown, onStartRound, roundLabel, isPaused, onPause, onResume, showSubPanel, forcedSubReason, liveLineup, subSelectStarter, onSelectSubStarter, onApplySub, subbedOutNames, manualSubs = [], myTeamColor, onSimulateAll, pitchSlots, myUnavailableNames, onViewTeam, onLiveSlotPointerDown, liveDragOverKey, liveTactics }) {
   // Copa do Brasil Lendária: mesma apresentação do jogo ao vivo da liga
   // (components/football/LiveMatchView); o motor e os handlers são os de sempre.
   if (!um || !homeTeam || !awayTeam) return null;
@@ -12739,7 +12826,7 @@ function LiveMatchBox({ phaseLabel, um, homeTeam, awayTeam, myTeamId, myTeamBadg
           myTeamId={myTeamId} liveEvents={liveEvents} forcedSubReason={forcedSubReason} liveLineup={liveLineup}
           onApplySub={onApplySub} onResume={onResume}
           subbedOutNames={subbedOutNames} manualSubs={manualSubs} minute={minute} myTeamColor={myTeamColor} pitchSlots={pitchSlots} myUnavailableNames={myUnavailableNames}
-          onLiveSlotPointerDown={onLiveSlotPointerDown} liveDragOverKey={liveDragOverKey}
+          onLiveSlotPointerDown={onLiveSlotPointerDown} liveDragOverKey={liveDragOverKey} liveTactics={liveTactics}
           header={{
             eyebrow: phaseLabel,
             home: { name: side(homeTeam).name, crest: <ClubCrest logo={homeTeam.id === myTeamId ? myTeamLogo : homeTeam.clubLogo} badge={homeTeam.id === myTeamId ? myTeamBadge : null} name={homeTeam.label} color={homeTeam.id === myTeamId ? mc : (homeTeam.colors?.p || homeTeam.color)} size={28} /> },
@@ -12970,7 +13057,7 @@ function nextGameIn(fixtures, fromIdx, id, labelOf) {
   return null;
 }
 
-function Playing({ singleMatchLabels = null, competitionName = null, myTeamId, pitchSlots, fixtures, currentRound, leagueTeams, leagueTable, clockMinute, isSimulating, liveEvents, liveScore, roundResults, activeUserMatch, myTeamColor, myTeamBadge, myTeamLogo, gameMode, cupRounds, cupRoundIdx, cupLeg, userInCup, eliminationRoundName, simSpeed, onSetSpeed, simMode, onSetSimMode, autoCountdown, onStartRound, onNextRound, matchHistory, scorers, assisters, cleanSheets, seasonRatings, cardCounts, redCards, suspensions, injuries, lastRoundDiscipline, lastMatchRatings, teamForm, viewingTeam, onViewTeam, onSimulateAll, onOpenCalendar, onOpenLineupEditor, fastSimActive, fastSimStatusMsg, onCancelFastSim, isPaused, onPause, onResume, showSubPanel, forcedSubReason, liveLineup, subSelectStarter, onSelectSubStarter, onApplySub, subbedOutNames, manualSubs = [], bracketAdvance, onDismissBracketAdvance, difficulty, myDivision, otherDivision, promotionTie, isDailyChallenge, onLiveSlotPointerDown, liveDragOverKey, modeLabel, captainName, lastRoundResults, allRoundResults }) {
+function Playing({ singleMatchLabels = null, competitionName = null, myTeamId, pitchSlots, fixtures, currentRound, leagueTeams, leagueTable, clockMinute, isSimulating, liveEvents, liveScore, roundResults, activeUserMatch, myTeamColor, myTeamBadge, myTeamLogo, gameMode, cupRounds, cupRoundIdx, cupLeg, userInCup, eliminationRoundName, simSpeed, onSetSpeed, simMode, onSetSimMode, autoCountdown, onStartRound, onNextRound, matchHistory, scorers, assisters, cleanSheets, seasonRatings, cardCounts, redCards, suspensions, injuries, lastRoundDiscipline, lastMatchRatings, teamForm, viewingTeam, onViewTeam, onSimulateAll, onOpenCalendar, onOpenLineupEditor, fastSimActive, fastSimStatusMsg, onCancelFastSim, isPaused, onPause, onResume, showSubPanel, forcedSubReason, liveLineup, subSelectStarter, onSelectSubStarter, onApplySub, subbedOutNames, manualSubs = [], bracketAdvance, onDismissBracketAdvance, difficulty, myDivision, otherDivision, promotionTie, isDailyChallenge, onLiveSlotPointerDown, liveDragOverKey, liveTactics, modeLabel, captainName, lastRoundResults, allRoundResults }) {
   const mc = teamInk(myTeamColor || '#C29A45');
   // Nomes (não as chaves compostas) dos jogadores do PRÓPRIO time atualmente
   // suspensos ou machucados — usado só pra filtrar o painel de troca/cobrança
@@ -13123,7 +13210,7 @@ function Playing({ singleMatchLabels = null, competitionName = null, myTeamId, p
               {simMode === 'manual' && <button style={styles.btnSmall} onClick={onStartRound}>Simular próxima fase</button>}
               {simMode === 'manual' && onSimulateAll && (
                 <button style={{ ...styles.btnPrimary, background: 'var(--green)', color: '#fff', margin: '8px auto', display: 'block' }} onClick={onSimulateAll}>
-                  Simular ate o campeao
+                  Simular até o campeão
                 </button>
               )}
               {simMode === 'auto' && autoCountdown !== null && (
@@ -13157,7 +13244,7 @@ function Playing({ singleMatchLabels = null, competitionName = null, myTeamId, p
             {simMode === 'manual' && <button style={styles.btnSmall} onClick={onNextRound}>Ver campeão</button>}
             {simMode === 'manual' && onSimulateAll && (
               <button style={{ ...styles.btnPrimary, background: 'var(--green)', color: '#fff', margin: '8px auto', display: 'block' }} onClick={onSimulateAll}>
-                Simular ate o campeao
+                Simular até o campeão
               </button>
             )}
             {simMode === 'auto' && autoCountdown !== null && (
@@ -13256,7 +13343,7 @@ function Playing({ singleMatchLabels = null, competitionName = null, myTeamId, p
           onSelectSubStarter={onSelectSubStarter}
           onApplySub={onApplySub} subbedOutNames={subbedOutNames} manualSubs={manualSubs} myTeamColor={myTeamColor} onSimulateAll={onSimulateAll} pitchSlots={pitchSlots}
           myUnavailableNames={myUnavailableNames} onViewTeam={onViewTeam}
-          onLiveSlotPointerDown={onLiveSlotPointerDown} liveDragOverKey={liveDragOverKey}
+          onLiveSlotPointerDown={onLiveSlotPointerDown} liveDragOverKey={liveDragOverKey} liveTactics={liveTactics}
         />
 
         {/* Placar agregado após jogo de volta */}
@@ -13609,7 +13696,7 @@ function Playing({ singleMatchLabels = null, competitionName = null, myTeamId, p
               myTeamId={myTeamId} liveEvents={liveEvents} forcedSubReason={forcedSubReason} liveLineup={liveLineup}
               onApplySub={onApplySub} onResume={onResume}
               subbedOutNames={subbedOutNames} manualSubs={manualSubs} minute={clockMinute} myTeamColor={myTeamColor} pitchSlots={pitchSlots} myUnavailableNames={myUnavailableNames}
-              onLiveSlotPointerDown={onLiveSlotPointerDown} liveDragOverKey={liveDragOverKey}
+              onLiveSlotPointerDown={onLiveSlotPointerDown} liveDragOverKey={liveDragOverKey} liveTactics={liveTactics}
               header={(() => {
                 const h = matchSide(homeTeam), a = matchSide(awayTeam);
                 const cr = (t) => <ClubCrest logo={t.logo} badge={t.badge} name={t.label} color={t.color} size={28} />;

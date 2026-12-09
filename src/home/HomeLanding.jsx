@@ -243,10 +243,10 @@ export function HomeLanding({
               <div>
                 <span className="hl-tag hl-mono">Do seu jeito</span>
                 <h3>Modo Livre</h3>
-                <p>Crie seu torneio: escolha os times de qualquer época, o formato (pontos corridos ou mata-mata) e o nome.</p>
+                <p>Escolha de 2 a 16 times de qualquer época e o sorteio do draft fica só entre eles, em rodízio. No campeonato, você enfrenta 19 times sorteados.</p>
               </div>
             </div>
-            <div className="hl-meta"><span>{livreTeamIds ? `${livreTeamIds.length + 1} times no torneio` : '8 a 32 times · qualquer época'}</span><ArrowIcon /></div>
+            <div className="hl-meta"><span>{livreTeamIds ? `${livreTeamIds.length} times no sorteio` : '2 a 16 times · qualquer época'}</span><ArrowIcon /></div>
           </button>
         </div>
 

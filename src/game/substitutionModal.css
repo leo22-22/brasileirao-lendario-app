@@ -77,6 +77,14 @@
 .sbm-imp { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--ink-2); margin-top: 6px; }
 .sbm-imp b { font-family: var(--font-mono); font-size: 12.5px; }
 .sbm-tac { padding: 18px 22px; background: var(--bg); max-width: 560px; margin: 0 auto; width: 100%; }
+.tac-wrap { display: flex; flex-direction: column; gap: 12px; }
+.tac-form { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.tac-form span { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+.tac-form select { flex: 1; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.tac-legend { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+.tac-legend i, .pitch-offpos { width: 11px; height: 11px; border-radius: 50%; background: #D93A3A; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.45); flex-shrink: 0; display: inline-block; }
+.pitch-offpos { position: absolute; top: -3px; left: -3px; z-index: 2; }
+.pitch-spot { -webkit-user-select: none; user-select: none; }
 .sbm-foot { display: flex; align-items: center; gap: 10px; padding: 14px 22px; border-top: 1px solid var(--line); background: var(--bg); flex-wrap: wrap; }
 .sbm-foot-t { margin-left: 8px; }
 .sbm-btn2 { height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 20px; border-radius: 999px; font-weight: 600; font-size: 14.5px; border: 1px solid var(--line-strong); color: var(--ink); background: var(--surface); cursor: pointer; font-family: var(--font-body); }

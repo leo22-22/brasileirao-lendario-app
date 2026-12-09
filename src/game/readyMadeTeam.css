@@ -9,7 +9,7 @@
 .rm-mh h2 { font-family: var(--font-serif); font-weight: 400; font-size: 30px; letter-spacing: -.02em; margin: 6px 0 0; }
 .rm-mh p { color: var(--muted); font-size: 13.5px; margin: 4px 0 0; }
 .rm-flt { display: flex; flex-direction: column; gap: 10px; padding: 0 26px 14px; border-bottom: 1px solid var(--line); }
-.rm-search { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 1.5px solid var(--ink); border-radius: 14px; background: #fff; color: var(--muted); }
+.rm-search { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 1.5px solid var(--ink); border-radius: 14px; background: var(--surface); color: var(--muted); }
 .rm-search input { flex: 1; border: none; outline: none; background: none; font-family: var(--font-body); font-size: 14px; color: var(--ink); min-width: 0; }
 .rm-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .rm-chips { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -24,7 +24,7 @@
 .rm-tc.rm-sel-on { border: 2px solid var(--ink); box-shadow: 0 12px 24px -14px rgba(15,31,23,.5); }
 .rm-band { height: 70px; position: relative; display: flex; align-items: flex-end; justify-content: space-between; padding: 10px 12px; }
 .rm-yr { font-family: var(--font-serif); font-size: 34px; line-height: .9; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.45); }
-.rm-ovr { box-shadow: 0 0 0 1px rgba(0,0,0,.12); height: 26px; min-width: 34px; padding: 0 8px; border-radius: 8px; background: rgba(255,255,255,.92); color: var(--ink); font-family: var(--font-serif); font-size: 16px; display: grid; place-items: center; }
+.rm-ovr { box-shadow: 0 0 0 1px rgba(0,0,0,.12); height: 26px; min-width: 34px; padding: 0 8px; border-radius: 8px; background: rgba(255,255,255,.92); color: #0F1F17; font-family: var(--font-serif); font-size: 16px; display: grid; place-items: center; }
 .rm-bd { padding: 10px 12px 12px; display: block; min-width: 0; }
 .rm-bd b { font-weight: 600; font-size: 14px; display: block; }
 .rm-bd small { display: block; color: var(--gold-ink); font-size: 12px; margin-top: 2px; }

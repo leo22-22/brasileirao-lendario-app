@@ -167,7 +167,7 @@ export function SubstitutionModal({
         <span className="sbm-small">
           {tab === 'sub'
             ? 'Várias trocas confirmadas juntas contam como 1 parada. O intervalo não conta.'
-            : 'Arraste um titular para outra vaga para mudar o esquema na hora — sem envolver o banco.'}
+            : 'Troque o esquema ou arraste um titular pra outra vaga, mesmo fora de posição. Não gasta troca.'}
         </span>
       </div>
 
