@@ -5,7 +5,7 @@
 .fs-line { position: absolute; left: -22px; top: 50%; width: 16px; height: 1px; background: var(--line-strong); }
 .fs-sp i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11.5px; font-weight: 700; background: var(--surface-2); color: var(--ink-2); }
 .fs-sp.fs-on { border-color: var(--ink); color: var(--ink); font-weight: 600; }
-.fs-sp.fs-on i { background: var(--ink); color: #fff; }
+.fs-sp.fs-on i { background: var(--ink); color: var(--on-ink); }
 .fs-sp.fs-done { color: var(--success); }
 .fs-sp.fs-done i { background: var(--success-soft); color: var(--success); }
 @media (max-width: 768px) {

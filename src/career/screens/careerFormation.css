@@ -88,7 +88,7 @@
 .cf-pos { font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); }
 
 /* Toast e rodapé mobile */
-.cf-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 999px; font-size: 13.5px; z-index: var(--z-toast); box-shadow: var(--shadow); max-width: calc(100vw - 32px); }
+.cf-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--ink); color: var(--on-ink); padding: 12px 18px; border-radius: 999px; font-size: 13.5px; z-index: var(--z-toast); box-shadow: var(--shadow); max-width: calc(100vw - 32px); }
 .cf-mobile-confirm { display: none; }
 
 @media (max-width: 1200px) {

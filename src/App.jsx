@@ -53,7 +53,7 @@ import { recordLocalDailyPlay, readLocalDailyStreak, recordLocalCopaCampaign, re
 import { FirstVisitWelcome, ClubSignupModal } from './onboarding/Onboarding.jsx';
 import RankingPointsNote, { shortHash, localDateKey } from './components/ranking/RankingPointsNote.jsx';
 import { encodeChallenge, decodeChallenge, challengeUrl, readChallengeFromUrl, clearChallengeFromUrl } from './lib/linkChallenge.js';
-import { getAtualMission, realResultsBefore, realTableBefore, missionSucceeded, readAtualMissionDone, markAtualMissionDone, ATUAL_MISSION_POINTS } from './lib/atualMission.js';
+import { getAtualMission, missionResultsBefore, missionTableBefore, MISSION_TEAM_IDS, MISSION_FIXTURES, missionSucceeded, readAtualMissionDone, markAtualMissionDone, ATUAL_MISSION_POINTS } from './lib/atualMission.js';
 import { ShareResultButton as ShareCardButton } from './components/share/ShareResultButton.jsx';
 import { AchievementMedal, AchievementNearCard, MedalBadge } from './components/achievements/AchievementParts.jsx';
 import { iconForAchievement } from './components/achievements/achievementModel.js';
@@ -3865,40 +3865,46 @@ export default function App() {
     // acompanhar aquele time específico. Os pontos de ranking continuam indo
     // pra sua conta normalmente (submitSeasonResult não depende disso).
     const myTeam = TEAMS.find(t => t.id === serieAtualTeamId);
+    // Desafio do dia (Série A 2027): sem o sufixo "2026" dos elencos.
+    const leagueLabel = (l) => (activeMission && activeMission.teamId === serieAtualTeamId ? String(l).replace(/\s+2026$/, '') : l);
     const myTeamObj = {
-      id: MY_TEAM_ID, label: myTeam.label, badge: myTeamBadge, color: myTeamColor,
+      id: MY_TEAM_ID, label: leagueLabel(myTeam.label), badge: myTeamBadge, color: myTeamColor,
       logo: CLUB_LOGOS[myTeam.club] || myTeamLogo, clubLogo: CLUB_LOGOS[myTeam.club] || null,
       club: myTeam.club, ovr: userOvr, players: userPlayers,
     };
 
-    const opps = SERIE_A_2026_TEAM_IDS.filter(id => id !== serieAtualTeamId).map(id => {
+    // Desafio do dia: liga da Série A 2027 (tabela de jogos 2027); fora da
+    // missão, o Brasileirão Atual segue sendo a Série A 2026.
+    const mission = activeMission && activeMission.teamId === serieAtualTeamId ? activeMission : null;
+    const leagueIds = mission ? MISSION_TEAM_IDS : SERIE_A_2026_TEAM_IDS;
+    const opps = leagueIds.filter(id => id !== serieAtualTeamId).map(id => {
       const t = TEAMS.find(tm => tm.id === id);
       const playersWithMeta = aiSquadPlayers(t);
       return {
-        id: t.id, label: t.label, club: t.club, clubLogo: CLUB_LOGOS[t.club] || null,
+        id: t.id, label: leagueLabel(t.label), club: t.club, clubLogo: CLUB_LOGOS[t.club] || null,
         ovr: teamStrength(Object.fromEntries(playersWithMeta.map((p, i) => [i, p]))),
         players: playersWithMeta,
       };
     });
     const allTeams = [myTeamObj, ...opps];
 
-    const fixtures = SERIE_A_2026_FIXTURES.map(round => round.map(m => ({
+    const fixtures = (mission ? MISSION_FIXTURES : SERIE_A_2026_FIXTURES).map(round => round.map(m => ({
       homeId: m.homeId === serieAtualTeamId ? MY_TEAM_ID : m.homeId,
       awayId: m.awayId === serieAtualTeamId ? MY_TEAM_ID : m.awayId,
     })));
     const zeroTable = allTeams.map(t => ({ id: t.id, label: t.label, clubLogo: t.clubLogo || null, pts: 0, pj: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0 }));
-    // Desafio do dia: as rodadas antes da inicial já vêm com os placares
-    // REAIS (tabela de verdade daquele momento) e a temporada começa dali.
-    const mission = activeMission && activeMission.teamId === serieAtualTeamId ? activeMission : null;
+    // Desafio do dia: as rodadas antes da inicial já vêm jogadas (placares
+    // simulados pela data, iguais pra todo mundo) e a temporada começa dali.
+    const missionPast = mission ? missionResultsBefore(mission.dateKey, mission.startRound) : [];
     const toMine = (id) => (id === serieAtualTeamId ? MY_TEAM_ID : id);
     const table = mission
-      ? applyRoundToTable(zeroTable, realResultsBefore(mission.startRound).map(r => ({ ...r, homeId: toMine(r.homeId), awayId: toMine(r.awayId) })))
+      ? applyRoundToTable(zeroTable, missionPast.map(r => ({ ...r, homeId: toMine(r.homeId), awayId: toMine(r.awayId) })))
       : zeroTable;
     const startIdx = mission ? mission.startRound - 1 : 0;
     // Forma recente (últimos jogos) também vem dos placares reais, na ordem
     // em que foram jogados — senão todo time começava "sem jogos ainda".
     const missionForm = mission
-      ? updateFormFromResults({}, realResultsBefore(mission.startRound)
+      ? updateFormFromResults({}, missionPast
         .map((r, k) => ({ ...r, homeId: toMine(r.homeId), awayId: toMine(r.awayId), _o: (r.playedAt ?? r.round) * 1000 + k }))
         .sort((a, b) => a._o - b._o))
       : {};
@@ -8475,15 +8481,15 @@ function AtualMissionModal({ mission, alreadyPlayed, myTeamColor, onStart, onClo
   const mc = teamInk(myTeamColor || '#C29A45');
   const team = TEAMS.find(t => t.id === mission.teamId);
   const name = atualTeamName(mission.teamId);
-  const table = useMemo(() => realTableBefore(mission.startRound), [mission.startRound]);
+  const table = useMemo(() => missionTableBefore(mission.dateKey, mission.startRound), [mission.dateKey, mission.startRound]);
   const gapText = mission.gap > 0 ? `${mission.gap} ponto${mission.gap === 1 ? '' : 's'} atrás` : mission.gap === 0 ? 'empatado em pontos' : `${-mission.gap} à frente, mas atrás no desempate`;
   const refLabel = mission.type === 'titulo' ? 'do líder' : mission.type === 'g4' ? `do ${LIBERTADORES_SPOTS}º colocado` : 'do 16º colocado';
   return (
     <Layer onClose={onClose}>
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'var(--overlay)', zIndex: 'var(--z-modal)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div role="dialog" aria-label="Desafio do dia do Brasileirão Atual" onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 480, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', background: 'var(--surface)', boxShadow: '0 30px 60px -20px rgba(15,31,23,0.35)', border: '1px solid var(--line-strong)', borderRadius: 20, padding: 20 }}>
+      <div role="dialog" aria-label="Desafio do dia do Brasileirão 2027" onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 480, maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', background: 'var(--surface)', boxShadow: '0 30px 60px -20px rgba(15,31,23,0.35)', border: '1px solid var(--line-strong)', borderRadius: 20, padding: 20 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-          <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: 0.6 }}>Brasileirão Atual · Desafio do dia</div>
+          <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: 0.6 }}>Brasileirão 2027 · Desafio do dia</div>
           <button onClick={onClose} aria-label="Fechar" className="tap-target-sm" style={{ background: 'none', border: 'none', color: 'var(--ink)', fontSize: 20, cursor: 'pointer', width: 32, height: 32 }}>×</button>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '6px 0 12px' }}>
@@ -8496,7 +8502,7 @@ function AtualMissionModal({ mission, alreadyPlayed, myTeamColor, onStart, onClo
           </div>
         </div>
         <p style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--ink-2)', marginBottom: 12 }}>
-          A tabela é a real do Brasileirão 2026 antes da rodada {mission.startRound}: {name} está em <b>{mission.startPos}º</b>, {gapText} {refLabel}. Seu objetivo é <b>{mission.goal}</b>.
+          Brasileirão 2027, tabela antes da rodada {mission.startRound} (rodadas anteriores simuladas, iguais pra todo mundo hoje): {name} está em <b>{mission.startPos}º</b>, {gapText} {refLabel}. Seu objetivo é <b>{mission.goal}</b>.
         </p>
         <MissionTableSnippet table={table} highlightId={mission.teamId} targetPosition={mission.targetPosition} />
         <div style={{ fontSize: 12.5, color: 'var(--gold-ink)', fontWeight: 600, margin: '12px 0 14px' }}>
@@ -11555,7 +11561,7 @@ function PontosDoRanking() {
           <div style={{ fontSize: 10, letterSpacing: 1, textTransform: 'uppercase', color: 'var(--muted)', margin: '12px 0 6px', paddingTop: 10, borderTop: '1px solid var(--line)' }}>4 · Outros modos</div>
           {linha('Supercopa do dia (vitória)', '+50 pts')}
           {linha('Supercopa de domingo, contra o chefão', '+100 pts')}
-          {linha('Desafio do dia do Brasileirão Atual (cumprido)', '+500 pts')}
+          {linha('Desafio do dia do Brasileirão 2027 (cumprido)', '+500 pts')}
           {linha('X1 com amigo: vitória · derrota (até 10/dia)', '+30 · +5')}
           {linha('Desafio por link: vitória · empate · derrota (até 5/dia)', '+20 · +8 · +3')}
           {linha('Simulador 2027: temporada inteira simulada (1/dia)', '+25 pts')}
@@ -11954,6 +11960,12 @@ function RankingPage({ onBack, myUsername, myTeamColor }) {
 // visto (guardado em localStorage). Atualize essa lista a cada leva de
 // novidades relevante pro jogador (não precisa registrar todo commit interno).
 const WHATS_NEW = [
+  {
+    id: '2026-12-desafio-do-dia-2027',
+    date: 'Dezembro de 2026',
+    title: 'Desafio do dia agora é no Brasileirão 2027',
+    desc: 'A missão diária passou pra Série A 2027, já com Novorizontino, Juventude, Vila Nova e Fortaleza e sem Botafogo, Internacional, Remo e Chapecoense. Como a temporada 2027 ainda não começou, as rodadas antes de você assumir são simuladas, e a tabela é a mesma pra todo mundo no dia. Cumpriu, continua valendo +500 no ranking.',
+  },
   {
     id: '2026-12-ranking-todos-modos',
     date: 'Dezembro de 2026',

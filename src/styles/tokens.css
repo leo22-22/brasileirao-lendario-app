@@ -18,6 +18,8 @@
   --surface: #FBF9F4;
   --surface-2: #EFE9DC;
   --ink: #0F1F17;
+  /* texto sobre fundo var(--ink) (chip ativo, toast, dica) */
+  --on-ink: #FFFFFF;
   --ink-2: #3A463F;
   --muted: #69736B;
   --line: #E3DCCB;
@@ -64,6 +66,7 @@
   --surface: #18231e;
   --surface-2: #223029;
   --ink: #F2F5F1;
+  --on-ink: #101815;
   --ink-2: #C0CCC4;
   --muted: #91A198;
   --line: #304139;
@@ -99,6 +102,7 @@
   --surface: rgba(255, 255, 255, 0.06);
   --surface-2: rgba(255, 255, 255, 0.10);
   --ink: #FBF9F4;
+  --on-ink: #0F1F17;
   --ink-2: rgba(251, 249, 244, 0.82);
   --muted: rgba(251, 249, 244, 0.64);
   --line: rgba(255, 255, 255, 0.16);

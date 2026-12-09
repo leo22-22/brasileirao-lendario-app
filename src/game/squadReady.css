@@ -64,7 +64,7 @@
 .sr-chg { height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; background: var(--surface); cursor: pointer; font-family: var(--font-body); color: var(--ink); }
 .sr-sug { display: flex; gap: 6px; padding: 0 22px 18px; flex-wrap: wrap; align-items: center; }
 .sr-chip { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); background: var(--surface); cursor: pointer; font-family: var(--font-body); }
-.sr-chip.sr-on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.sr-chip.sr-on { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
 .sr-ch { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px 12px; gap: 10px; }
 .sr-ch h3 { font-family: var(--font-serif); font-weight: 500; font-size: 20px; margin: 0; }
 .sr-orig { padding: 4px 22px 18px; }

@@ -2,7 +2,7 @@
 .cl-chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .cl-chip { height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); font-size: 13px; display: inline-flex; align-items: center; gap: 7px; color: var(--ink-2); background: var(--surface); font-family: var(--font-body); font-weight: 500; cursor: pointer; }
 .cl-chip i { width: 8px; height: 8px; border-radius: 50%; }
-.cl-chip.cl-on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.cl-chip.cl-on { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
 .cl-chip:disabled { opacity: .45; cursor: not-allowed; }
 .cl-chip:focus-visible, .cl-rd:focus-visible, .cl-dc:focus-visible, .cl-arw:focus-visible, .cl-li:focus-visible, .cl-ev:focus-visible, .cl-nextfrom:focus-visible, .cl-day button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .cl-strip-inner { position: relative; }

@@ -5,7 +5,7 @@
 .ng-card { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; }
 .ng-back { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); font-size: 13px; color: var(--ink-2); width: max-content; background: transparent; cursor: pointer; font-family: var(--font-body); }
 .ng-chip { height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); font-size: 13px; display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); background: var(--surface); cursor: pointer; font-family: var(--font-body); white-space: nowrap; }
-.ng-chip.ng-on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.ng-chip.ng-on { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
 .ng-seg { display: flex; background: var(--surface-2); border-radius: 12px; padding: 3px; gap: 2px; }
 .ng-seg button { height: 36px; padding: 0 16px; display: flex; align-items: center; border-radius: 9px; font-size: 13.5px; color: var(--ink-2); font-weight: 500; border: none; background: none; cursor: pointer; font-family: var(--font-body); }
 .ng-seg button.ng-on { background: var(--surface); color: var(--ink); box-shadow: 0 2px 6px -2px rgba(15,31,23,.2); }
@@ -30,7 +30,7 @@
 .ng-op .ng-ai { display: block; font-size: 12px; color: var(--ink-2); }
 .ng-op .ng-mult { display: block; font-family: var(--font-mono); font-size: 12px; margin-top: 6px; color: var(--muted); }
 .ng-op.ng-on { border: 2px solid var(--ink); background: var(--surface); box-shadow: 0 10px 24px -14px rgba(15,31,23,.5); padding: 13.5px 13.5px 15.5px; }
-.ng-op .ng-check { position: absolute; top: 12px; right: 12px; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; }
+.ng-op .ng-check { position: absolute; top: 12px; right: 12px; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--on-ink); display: grid; place-items: center; }
 .ng-desc { margin: 14px 26px 0; padding: 14px 16px; border-radius: 14px; background: #FBEFD8; display: flex; gap: 12px; align-items: flex-start; font-size: 13.5px; color: #5E4512; line-height: 1.5; }
 .ng-desc b { color: #3E2D0A; }
 .ng-desc svg { color: #B7791F; margin-top: 2px; flex-shrink: 0; }
@@ -84,7 +84,7 @@
 .ng-dots { display: flex; gap: 4px; }
 .ng-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); }
 .ng-dots i.ng-u { background: var(--line-strong); }
-.ng-skip-b { height: 36px; padding: 0 16px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 8px; border: none; cursor: pointer; font-family: var(--font-body); }
+.ng-skip-b { height: 36px; padding: 0 16px; border-radius: 999px; background: var(--ink); color: var(--on-ink); font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 8px; border: none; cursor: pointer; font-family: var(--font-body); }
 .ng-skip-b:disabled { opacity: .4; cursor: not-allowed; }
 .ng-warn { font-size: 12.5px; color: var(--warning-ink, var(--warning)); width: 100%; }
 .ng-lay { display: grid; grid-template-columns: minmax(0, 1fr) 420px 280px; gap: 18px; align-items: start; }

@@ -52,7 +52,7 @@
 .cp-pop-m .cp-pop { position: static; width: auto; }
 .cp-mtabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 6px; }
 .cp-mtabs button { flex-shrink: 0; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); font-family: var(--font-body); font-size: 13px; color: var(--ink-2); cursor: pointer; }
-.cp-mtabs button.cp-on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.cp-mtabs button.cp-on { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
 .cp-mlist { display: grid; gap: 8px; }
 .cp-mlist .cp-tm { height: 32px; font-size: 13px; }
 .cp-tm { transition: background-color .6s ease, box-shadow .6s ease; }

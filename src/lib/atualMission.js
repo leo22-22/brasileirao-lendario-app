@@ -1,17 +1,23 @@
-// Brasileirão Atual — Desafio do dia.
+// Desafio do dia — Brasileirão 2027.
 //
 // Uma missão por dia, igual pra todo mundo (semeada pela data, como a
-// Supercopa): "assuma o Grêmio na rodada 27, com a tabela REAL daquele
-// momento, e tire o time do Z4 até o fim". As rodadas anteriores à inicial
-// vêm de REAL_RESULTS_2026 (placares reais); dali em diante é o motor de
-// sempre. Cumpriu = +500 no ranking (servidor: /me/atual-mission-result).
-// Módulo puro (sem React, sem App.jsx) pra poder testar em Node.
+// Supercopa): "assuma o Grêmio na rodada 27 e tire o time do Z4 até o fim".
+// A liga é a Série A 2027 (tabela de jogos da planilha, ver
+// data/brasileirao-2027.js). Como 2027 ainda não tem placar real, as
+// rodadas anteriores à inicial são SIMULADAS de forma determinística pela
+// data (missionResultsBefore): todo mundo vê a mesma tabela no mesmo dia.
+// Dali em diante é o motor de sempre. Cumpriu = +500 no ranking (servidor:
+// /me/atual-mission-result). Módulo puro (sem React, sem App.jsx) pra
+// poder testar em Node.
 
-import { REAL_RESULTS_2026 } from '../data/brasileirao-2026-real-results.js';
+import { SERIE_A_2027_TEAM_IDS, SERIE_A_2027_FIXTURES } from '../data/brasileirao-2027.js';
+import { TEAMS } from '../data/teams.js';
 import { applyResults, LIBERTADORES_SPOTS as G } from './standings.js';
 
 export const ATUAL_MISSION_POINTS = 500;
-export const ATUAL_SERIE_A_IDS = ['fluminense2026', 'gremio2026', 'botafogo2026', 'cruzeiro2026', 'saopaulo2026', 'flamengo2026', 'corinthians2026', 'bahia2026', 'mirassol2026', 'vasco2026', 'atleticomg2026', 'palmeiras2026', 'internacional2026', 'athleticopr2026', 'coritiba2026', 'bragantino2026', 'vitoria2026', 'remo2026', 'chapecoense2026', 'santos2026'];
+export const MISSION_SEASON = 2027;
+export const MISSION_TEAM_IDS = SERIE_A_2027_TEAM_IDS;
+export const MISSION_FIXTURES = SERIE_A_2027_FIXTURES;
 
 // Rodada em que a pessoa assume (1-based). 22..33 = de 6 a 17 rodadas pela frente.
 const START_MIN = 22;
@@ -44,15 +50,45 @@ export function missionDateKey(now = new Date()) {
   return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
 }
 
-/** Placares reais das rodadas ANTERIORES a startRound (1-based). */
-export function realResultsBefore(startRound) {
-  return REAL_RESULTS_2026.filter(r => r.round < startRound);
+// Força de cada clube pro sorteio dos placares simulados: média dos 11
+// melhores OVR do elenco (dados de teams.js).
+const STRENGTH = new Map(MISSION_TEAM_IDS.map(id => {
+  const ovrs = (TEAMS.find(t => t.id === id)?.players || []).map(p => p.ovr || 70).sort((a, b) => b - a).slice(0, 11);
+  return [id, ovrs.length ? ovrs.reduce((a, b) => a + b, 0) / ovrs.length : 72];
+}));
+function poisson(lambda, rand) {
+  const L = Math.exp(-lambda);
+  let k = 0, p = 1;
+  do { k++; p *= rand(); } while (p > L && k < 10);
+  return k - 1;
+}
+function simulatedScore(dateKey, round, homeId, awayId) {
+  const rand = makePrng(hashSeed(`mission${MISSION_SEASON}|${dateKey}|${round}|${homeId}|${awayId}`));
+  const diff = (STRENGTH.get(homeId) - STRENGTH.get(awayId)) / 10;
+  return {
+    round, homeId, awayId,
+    homeGoals: poisson(1.3 * Math.exp(0.55 * diff), rand),
+    awayGoals: poisson(0.98 * Math.exp(-0.55 * diff), rand),
+  };
 }
 
-/** Tabela real (ordenada) antes da rodada startRound. labelOf(id) opcional. */
-export function realTableBefore(startRound, labelOf = (id) => id) {
-  const zero = ATUAL_SERIE_A_IDS.map(id => ({ id, label: labelOf(id), pts: 0, pj: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0 }));
-  return applyResults(zero, realResultsBefore(startRound));
+/**
+ * Placares das rodadas ANTERIORES a startRound (1-based), simulados pela
+ * data — cada jogo tem a própria seed, então a rodada 5 sai igual seja qual
+ * for a rodada inicial do dia.
+ */
+export function missionResultsBefore(dateKey, startRound) {
+  const out = [];
+  for (let r = 1; r < startRound; r++) {
+    for (const m of MISSION_FIXTURES[r - 1] || []) out.push(simulatedScore(dateKey, r, m.homeId, m.awayId));
+  }
+  return out;
+}
+
+/** Tabela (ordenada) antes da rodada startRound. labelOf(id) opcional. */
+export function missionTableBefore(dateKey, startRound, labelOf = (id) => id) {
+  const zero = MISSION_TEAM_IDS.map(id => ({ id, label: labelOf(id), pts: 0, pj: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0 }));
+  return applyResults(zero, missionResultsBefore(dateKey, startRound));
 }
 
 // Missões possíveis numa tabela: só as que têm chance real (distância em
@@ -89,20 +125,20 @@ export function getAtualMission(now = new Date()) {
   for (let attempt = 0; attempt < 24; attempt++) {
     const startRound = START_MIN + Math.floor(prng() * (START_MAX - START_MIN + 1));
     const remaining = TOTAL_ROUNDS - startRound + 1;
-    const cands = candidatesFor(realTableBefore(startRound), remaining);
+    const cands = candidatesFor(missionTableBefore(dateKey, startRound), remaining);
     for (const type of typeOrder) {
       const ofType = cands.filter(c => c.type === type);
       if (!ofType.length) continue;
       const pick = ofType[Math.floor(prng() * ofType.length)];
       const meta = MISSION_TYPES[type];
-      return { dateKey, ...pick, startRound, remaining, targetPosition: meta.target, verb: meta.verb, goal: meta.goal };
+      return { dateKey, season: MISSION_SEASON, ...pick, startRound, remaining, targetPosition: meta.target, verb: meta.verb, goal: meta.goal };
     }
   }
   // Não deve acontecer (sempre há alguém no Z4); fallback fixo.
   const startRound = START_MAX;
-  const table = realTableBefore(startRound);
+  const table = missionTableBefore(dateKey, startRound);
   const last = table[table.length - 1];
-  return { dateKey, type: 'z4', teamId: last.id, startPos: 20, gap: table[15].pts - last.pts, startRound, remaining: TOTAL_ROUNDS - startRound + 1, targetPosition: 16, ...MISSION_TYPES.z4 };
+  return { dateKey, season: MISSION_SEASON, type: 'z4', teamId: last.id, startPos: 20, gap: table[15].pts - last.pts, startRound, remaining: TOTAL_ROUNDS - startRound + 1, targetPosition: 16, ...MISSION_TYPES.z4 };
 }
 
 export function missionSucceeded(mission, finalPosition) {
