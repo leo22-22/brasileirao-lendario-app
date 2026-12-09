@@ -80,6 +80,14 @@ export function submitDailyChallengeResult({ dateKey, result, goalsFor, goalsAga
 export function submitMultiplayerResult({ matchKey, gameMode, outcome, position, opponent, score }) {
   return request('/me/multiplayer-result', { method: 'POST', body: { matchKey, gameMode, outcome, position, opponent, score }, auth: true });
 }
+// Pontos de ranking dos modos sem season-result: Desafio por link
+// ({ mode:'link', key, result }), Modo Carreira ({ mode:'career', key,
+// division, position, goalsFor, goalsAgainst, copaStage, promoted, fired }) e
+// Simulador 2027 ({ mode:'simulador', key, matches: 380 }). O servidor faz a
+// conta e devolve { user, pointsEarned, capped } ou { alreadyCounted }.
+export function submitModeResult(payload) {
+  return request('/me/mode-result', { method: 'POST', body: payload, auth: true });
+}
 export function fetchMultiplayerHistory() {
   return request('/me/multiplayer-history', { auth: true });
 }

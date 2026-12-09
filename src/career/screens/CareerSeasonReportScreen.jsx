@@ -6,6 +6,7 @@
 // `save.lastSeasonReport` (montado em endOfSeason/finalizeSeasonAfterUserTie,
 // ver seasonReport.js) — essa tela só EXIBE, não calcula nada.
 import { useState } from 'react';
+import RankingPointsNote from '../../components/ranking/RankingPointsNote.jsx';
 import { posColor, ovrColor } from '../../lib/format.js';
 import { CLUB_LOGOS } from '../../data/club-logos.js';
 import { backButtonStyle } from '../components/styles.js';
@@ -75,7 +76,7 @@ function PlayerRow({ p }) {
   );
 }
 
-export function CareerSeasonReportScreen({ report, onAdvance, onBack }) {
+export function CareerSeasonReportScreen({ report, rankingPoints, onAdvance, onBack }) {
   const [tab, setTab] = useState('team');
   if (!report) return null;
   const { teamStats, playerRows, retired, divisionMoves, teamLabel, season, board, contractExits = [], autoRenewed = [] } = report;
@@ -87,6 +88,7 @@ export function CareerSeasonReportScreen({ report, onAdvance, onBack }) {
       {onBack && <button onClick={onBack} style={backButtonStyle}>← Voltar</button>}
       <h2 style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, letterSpacing: '-0.02em', fontSize: 28, marginBottom: 2 }}>Fim da Temporada {season}</h2>
       <p style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 16 }}>{teamLabel} — como foi a temporada</p>
+      <RankingPointsNote state={rankingPoints} style={{ textAlign: 'left', marginTop: -8, marginBottom: 14 }} />
       {board && (
         <div role="status" style={{ padding: '12px 14px', borderRadius: 12, marginBottom: 16, border: `1px solid ${board.fired ? 'var(--danger)' : board.confidence >= 60 ? 'var(--success)' : 'var(--line-strong)'}`, background: board.fired ? 'rgba(178,59,59,0.08)' : 'var(--surface)' }}>
           <div style={{ fontSize: 11, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: 0.6 }}>Diretoria · meta: {String(board.goal || '').toLowerCase()}</div>

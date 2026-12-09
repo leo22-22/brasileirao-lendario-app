@@ -28,6 +28,8 @@ import { StandingsTable } from '../components/football/StandingsTable.jsx';
 import { zoneFor, zoneLegendA, DEFAULT_SERIE_A_RULES } from '../lib/standings.js';
 import { MatchPreviewCard, RoundGames } from '../components/football/MatchPreviewCard.jsx';
 import { SeasonEndSummary } from '../components/football/SeasonEndSummary.jsx';
+import RankingPointsNote from '../components/ranking/RankingPointsNote.jsx';
+import * as api from '../api.js';
 
 const SAVE_KEY = 'brl_simulator2027_save';
 const TOTAL_ROUNDS = 38;
@@ -448,7 +450,7 @@ const ROUND_GROUPS = (() => {
 })();
 
 
-export function Simulator2027App({ onExit }) {
+export function Simulator2027App({ onExit, currentUser, onUser }) {
   const [teams] = useState(buildTeams);
   const [save, setSave] = useState(() => {
     const saved = loadSave();
@@ -471,6 +473,27 @@ export function Simulator2027App({ onExit }) {
   const totalMatches = REMAINING_MATCHES.length;
   const nextMatch = save.matchIdx >= totalMatches ? null : REMAINING_MATCHES[save.matchIdx];
   const curRound = nextMatch ? nextMatch.round : TOTAL_ROUNDS + 1;
+
+  // Temporada simulada inteira (380 jogos) vale +25 no ranking, uma por dia
+  // (servidor). A chave é a seed da temporada: "Simular tudo novamente"
+  // sorteia outra seed.
+  const seasonDone = save.matchIdx >= totalMatches;
+  const [rankingPoints, setRankingPoints] = useState(null);
+  const rankingSentRef = useRef(null);
+  useEffect(() => {
+    if (!seasonDone) { setRankingPoints(null); return; }
+    const key = `sim27-${save.seed}`;
+    if (rankingSentRef.current === key) return;
+    rankingSentRef.current = key;
+    if (!currentUser) { setRankingPoints({ guest: true }); return; }
+    setRankingPoints({ pending: true });
+    api.submitModeResult({ mode: 'simulador', key, matches: totalMatches })
+      .then(({ user, pointsEarned, capped, alreadyCounted }) => {
+        if (user) onUser?.(user);
+        setRankingPoints(alreadyCounted ? { already: true } : { points: pointsEarned || 0, capped: !!capped });
+      })
+      .catch(() => setRankingPoints({ error: true }));
+  }, [seasonDone, save.seed, currentUser, onUser, totalMatches]);
 
   // Setas da classificação: posição em relação ao início da rodada atual.
   const roundStartPositions = useMemo(() => {
@@ -695,6 +718,7 @@ export function Simulator2027App({ onExit }) {
       <div className="sm-lay">
         <div className="sm-lc">
           {hero}
+          {seasonDone && <RankingPointsNote state={rankingPoints} />}
           <div className="sm-two">
             <section className="ng-card" ref={roundCardRef} aria-labelledby="sm-round-h" style={{ overflow: 'hidden', scrollMarginTop: 16 }}>
               <div className="ng-ch">

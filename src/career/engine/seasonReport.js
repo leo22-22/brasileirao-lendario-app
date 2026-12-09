@@ -7,6 +7,7 @@
 // (CareerSeasonReportScreen.jsx).
 import { TEAMS } from '../../data/teams.js';
 import { playerSeasonStats } from './seasonStats.js';
+import { myCopaRun, FINAL_PHASE } from './copaView.js';
 
 export function buildSeasonReport(save, myClubDeltas, divisionMoves) {
   const myClubId = save.myClubId;
@@ -36,8 +37,27 @@ export function buildSeasonReport(save, myClubDeltas, divisionMoves) {
   const myTeam = TEAMS.find(t => t.id === myClubId);
   const movesWithLabels = divisionMoves.map(m => ({ ...m, club: TEAMS.find(t => t.id === m.clubId) }));
 
+  // Dados que o ranking usa (/me/mode-result, mode 'career' — a conta de
+  // pontos é do servidor). Divisão = a tabela onde o clube jogou ESTA
+  // temporada (clubs[].division já pode ter mudado com acesso/queda).
+  let ranking = null;
+  if (row) {
+    const division = save.divisionA.table.some(r => r.id === myClubId) ? 'A' : 'B';
+    const run = save.copa ? myCopaRun(save) : null;
+    const copaStage = !run ? 0 : run.champion ? 5 : run.eliminatedAt === FINAL_PHASE ? 4 : run.eliminatedAt === FINAL_PHASE - 1 ? 3 : 0;
+    ranking = {
+      division,
+      position: save.seasonEndExtras?.board?.pos
+        || ((division === 'A' ? save.divisionA : save.divisionB).table.findIndex(r => r.id === myClubId) + 1),
+      goalsFor: row.gp, goalsAgainst: row.gc, copaStage,
+      promoted: divisionMoves.some(m => m.clubId === myClubId && m.move === 'promoted'),
+      fired: !!save.seasonEndExtras?.board?.fired,
+    };
+  }
+
   return {
     season: save.season,
+    ranking,
     teamLabel: myTeam?.club,
     teamColor: myTeam?.colors?.p,
     teamStats,

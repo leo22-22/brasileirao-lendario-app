@@ -51,6 +51,7 @@ import { displayName } from './lib/displayName.js';
 import AchievementsGallery from './components/achievements/AchievementsGallery.jsx';
 import { recordLocalDailyPlay, readLocalDailyStreak, recordLocalCopaCampaign, rememberCopaOutcome, previousDateKey, COPA_STAGE_LABELS } from './lib/localRecords.js';
 import { FirstVisitWelcome, ClubSignupModal } from './onboarding/Onboarding.jsx';
+import RankingPointsNote, { shortHash, localDateKey } from './components/ranking/RankingPointsNote.jsx';
 import { encodeChallenge, decodeChallenge, challengeUrl, readChallengeFromUrl, clearChallengeFromUrl } from './lib/linkChallenge.js';
 import { getAtualMission, realResultsBefore, realTableBefore, missionSucceeded, readAtualMissionDone, markAtualMissionDone, ATUAL_MISSION_POINTS } from './lib/atualMission.js';
 import { ShareResultButton as ShareCardButton } from './components/share/ShareResultButton.jsx';
@@ -3078,6 +3079,8 @@ export default function App() {
   const [isLinkChallenge, setIsLinkChallenge] = useState(false);
   const [linkOpponent, setLinkOpponent] = useState(null);
   const [linkShareUrl, setLinkShareUrl] = useState(null);
+  // Pontos de ranking do X1 / Desafio por link (ver RankingPointsNote).
+  const [modePoints, setModePoints] = useState(null);
   const [incomingChallenge, setIncomingChallenge] = useState(() => {
     const code = readChallengeFromUrl();
     if (!code) return null;
@@ -3759,6 +3762,7 @@ export default function App() {
 
   // ── Desafio por link ──────────────────────────────────────────────────
   const resetForQuickDraft = () => {
+    setModePoints(null);
     setFormationKey(null);
     setPitchSlots([]);
     setPitch({});
@@ -5146,8 +5150,30 @@ export default function App() {
         api.submitMultiplayerResult({
           matchKey: `duel-${roomSnap.seed}`, gameMode: 'duelo', outcome: out.winnerId === myTeamId ? 'win' : 'loss',
           opponent: opp?.label || null, score: `${me?.gp ?? 0} x ${opp?.gp ?? 0}`,
-        }).then(({ user }) => user && setCurrentUser(user)).catch(() => { /* histórico é bônus */ });
+        }).then(({ user, pointsEarned, counted }) => {
+          if (user) setCurrentUser(user);
+          setModePoints(counted === false ? { already: true } : { points: pointsEarned || 0, capped: !pointsEarned });
+        }).catch(() => setModePoints({ error: true }));
+        setModePoints({ pending: true });
       }
+    } else if (isDuel && !currentUser) setModePoints({ guest: true });
+    // Desafio por link: vale ponto fixo por resultado (servidor, até 5/dia).
+    // Mesmo link no mesmo dia não conta de novo.
+    if (isLinkChallenge) {
+      const finalTable = tableOverride || leagueTable;
+      const me = finalTable.find(t => t.id === myTeamId);
+      const opp = finalTable.find(t => t.id !== myTeamId);
+      const gf = me?.gp ?? 0, ga = opp?.gp ?? 0;
+      const result = gf > ga ? 'win' : gf < ga ? 'loss' : 'draw';
+      if (currentUser) {
+        setModePoints({ pending: true });
+        api.submitModeResult({ mode: 'link', key: `${shortHash(linkOpponent?.code || '')}-${localDateKey()}`, result })
+          .then(({ user, pointsEarned, capped, alreadyCounted }) => {
+            if (user) setCurrentUser(user);
+            setModePoints(alreadyCounted ? { already: true } : { points: pointsEarned || 0, capped: !!capped });
+          })
+          .catch(() => setModePoints({ error: true }));
+      } else setModePoints({ guest: true });
     }
     // Desafio por link e duelo 1x1 são amistosos: não valem ranking de
     // temporada, título nem conquista.
@@ -7114,6 +7140,7 @@ export default function App() {
       const [a, b] = makePrng(roomSnap.seed + 4)() < 0.5 ? duelTeams : [...duelTeams].reverse();
       setGameMode('brasileirao');
       setIsDuel(true);
+      setModePoints(null);
       setLeagueTeams(duelTeams);
       setFixtures([[{ homeId: a.id, awayId: b.id }], [{ homeId: b.id, awayId: a.id }]]);
       setLeagueTable(duelTeams.map(t => ({ id: t.id, label: t.label, clubLogo: t.clubLogo || null, pts: 0, pj: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0 })));
@@ -7433,9 +7460,9 @@ export default function App() {
       )}
 
       {simulatorOpen ? (
-        <Simulator2027App onExit={() => setSimulatorOpen(false)} />
+        <Simulator2027App onExit={() => setSimulatorOpen(false)} currentUser={currentUser} onUser={setCurrentUser} />
       ) : careerOpen ? (
-        <CareerApp onExit={() => setCareerOpen(false)} onHudChange={setCareerHud} />
+        <CareerApp onExit={() => setCareerOpen(false)} onHudChange={setCareerHud} currentUser={currentUser} onUser={setCurrentUser} />
       ) : (
       <main style={{ ...styles.main, maxWidth: wideMainMaxWidth || styles.main.maxWidth }} className="main-pad">
         {/* TELAS MULTIPLAYER */}
@@ -7716,7 +7743,7 @@ export default function App() {
           <DailyChallengeResults leagueTable={leagueTable} myTeamId={myTeamId} myTeamColor={myTeamColor} myTeamBadge={myTeamBadge} myTeamLogo={myTeamLogo} leagueTeams={leagueTeams} currentUser={currentUser} onExit={exitDailyChallenge} dailyChallenge={dailyChallenge} dailyOutcome={dailyOutcome} onOpenAccount={() => openAccountModal('signup')} />
         )}
         {phase === 'results' && isLinkChallenge && (
-          <LinkChallengeResults leagueTable={leagueTable} myTeamId={myTeamId} myTeamColor={myTeamColor} opponentName={linkOpponent?.name} onChallengeBack={() => shareSquadAsChallenge()} onExit={() => window.location.reload()} />
+          <LinkChallengeResults modePoints={modePoints} leagueTable={leagueTable} myTeamId={myTeamId} myTeamColor={myTeamColor} opponentName={linkOpponent?.name} onChallengeBack={() => shareSquadAsChallenge()} onExit={() => window.location.reload()} />
         )}
         {phase === 'results' && !isDailyChallenge && !isLinkChallenge && (
           /* "Nova temporada" e "Mercado" reconstroem a liga em torno de
@@ -7733,7 +7760,7 @@ export default function App() {
              nada a ver com essa sala). */
           <>
           {isDuel && (
-            <DuelResultPanel leagueTable={leagueTable} leagueTeams={leagueTeams} myTeamId={myTeamId} seed={roomSnap?.seed} mc={teamInk(myTeamColor || '#C29A45')} />
+            <DuelResultPanel modePoints={modePoints} leagueTable={leagueTable} leagueTeams={leagueTeams} myTeamId={myTeamId} seed={roomSnap?.seed} mc={teamInk(myTeamColor || '#C29A45')} />
           )}
           {activeMission && isSerieAtual && (
             <AtualMissionResultPanel mission={activeMission} outcome={missionOutcome} leagueTable={leagueTable} myTeamId={myTeamId} currentUser={currentUser} onOpenAccount={() => openAccountModal('signup')} />
@@ -8346,7 +8373,7 @@ function LinkShareModal({ url, myTeamColor, onClose }) {
   );
 }
 
-function LinkChallengeResults({ leagueTable, myTeamId, myTeamColor, opponentName, onChallengeBack, onExit }) {
+function LinkChallengeResults({ modePoints, leagueTable, myTeamId, myTeamColor, opponentName, onChallengeBack, onExit }) {
   const mc = teamInk(myTeamColor || '#C29A45');
   const me = leagueTable.find(t => t.id === myTeamId);
   const opp = leagueTable.find(t => t.id !== myTeamId);
@@ -8367,6 +8394,7 @@ function LinkChallengeResults({ leagueTable, myTeamId, myTeamColor, opponentName
       <p style={{ fontSize: 13, color: 'var(--muted)', textAlign: 'center', lineHeight: 1.5, marginBottom: 18 }}>
         Conte o resultado para {name} e devolva o desafio com o seu time.
       </p>
+      <RankingPointsNote state={modePoints} style={{ marginTop: -8, marginBottom: 16 }} />
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <button onClick={onChallengeBack} style={{ ...styles.btnPrimary, flex: '1 1 200px', background: mc, color: '#fff' }}>Desafiar de volta com meu time</button>
         <button onClick={onExit} style={{ ...styles.btnPrimary, flex: '1 1 160px', background: 'var(--surface)', color: 'var(--ink)', border: '1px solid var(--line-strong)' }}>Voltar ao início</button>
@@ -8389,7 +8417,7 @@ function duelOutcome(leagueTable, leagueTeams, seed) {
   }
   return { a, b, winnerId, pens };
 }
-function DuelResultPanel({ leagueTable, leagueTeams, myTeamId, seed, mc }) {
+function DuelResultPanel({ modePoints, leagueTable, leagueTeams, myTeamId, seed, mc }) {
   const out = duelOutcome(leagueTable, leagueTeams, seed);
   if (!out) return null;
   const { a, b, winnerId, pens } = out;
@@ -8411,6 +8439,7 @@ function DuelResultPanel({ leagueTable, leagueTeams, myTeamId, seed, mc }) {
         <span style={{ flex: 1, fontWeight: 600, minWidth: 0 }}>{nameOf(b.id)}</span>
       </div>
       <div style={{ textAlign: 'center', fontSize: 12.5, color: 'var(--muted)', marginTop: 6 }}>Placar agregado{penLine ? ` · ${penLine}` : ''}</div>
+      <RankingPointsNote state={modePoints} style={{ marginBottom: 0 }} />
     </div>
   );
 }
@@ -11519,6 +11548,30 @@ function PontosDoRanking() {
           <div style={{ marginTop: 8, opacity: 0.8 }}>
             Empatou? Fica na frente quem tem mais títulos do Brasileirão; depois, mais títulos de Copa.
           </div>
+
+          {/* Regras dos outros modos — batem com server/routes/me.ts
+              (daily-challenge-result, atual-mission-result, multiplayer-result
+              e mode-result). Mexeu lá, mexe aqui. */}
+          <div style={{ fontSize: 10, letterSpacing: 1, textTransform: 'uppercase', color: 'var(--muted)', margin: '12px 0 6px', paddingTop: 10, borderTop: '1px solid var(--line)' }}>4 · Outros modos</div>
+          {linha('Supercopa do dia (vitória)', '+50 pts')}
+          {linha('Supercopa de domingo, contra o chefão', '+100 pts')}
+          {linha('Desafio do dia do Brasileirão Atual (cumprido)', '+500 pts')}
+          {linha('X1 com amigo: vitória · derrota (até 10/dia)', '+30 · +5')}
+          {linha('Desafio por link: vitória · empate · derrota (até 5/dia)', '+20 · +8 · +3')}
+          {linha('Simulador 2027: temporada inteira simulada (1/dia)', '+25 pts')}
+
+          <div style={{ fontSize: 10, letterSpacing: 1, textTransform: 'uppercase', color: 'var(--muted)', margin: '10px 0 6px' }}>5 · Modo Carreira (cada temporada, até 5/dia)</div>
+          {linha('Campeão da Série A', '60 pts')}
+          {linha('Série A, do 2º ao 20º lugar', '19 a 5 pts')}
+          {linha('Campeão da Série B · vice', '30 · 25 pts')}
+          {linha('Subiu pra Série A', '20 pts')}
+          {linha('Resto da Série B', '3 a 9 pts')}
+          {linha('Copa do Brasil: campeão · vice · semifinal', '+40 · +15 · +5')}
+          {linha('Saldo de gols na Série A (limite ±60)', '±1 por gol')}
+          {linha('Saldo de gols na Série B (limite ±30)', '±1 a cada 2 gols')}
+          <div style={{ marginTop: 6, opacity: 0.8 }}>
+            Demitido no fim da temporada: a campanha não vale nada, só Copa e saldo.
+          </div>
           <div style={{ marginTop: 8, fontSize: 11.5, color: 'var(--muted)' }}>
             Só entra no ranking quem termina a temporada <b>logado</b>. Como convidado nada é registrado.
           </div>
@@ -11901,6 +11954,12 @@ function RankingPage({ onBack, myUsername, myTeamColor }) {
 // visto (guardado em localStorage). Atualize essa lista a cada leva de
 // novidades relevante pro jogador (não precisa registrar todo commit interno).
 const WHATS_NEW = [
+  {
+    id: '2026-12-ranking-todos-modos',
+    date: 'Dezembro de 2026',
+    title: 'Todo modo agora vale ponto no ranking',
+    desc: 'X1 com amigo (+30 na vitória, +5 na derrota), Desafio por link (+20, +8 ou +3), Modo Carreira (cada temporada vale pela colocação, Copa do Brasil e saldo de gols) e Simulador 2027 (+25 por temporada inteira simulada) passaram a somar no ranking, com limite por dia. As regras completas estão em Ranking, em "Como funcionam os pontos".',
+  },
   {
     id: '2026-12-simulador-2027',
     date: 'Dezembro de 2026',

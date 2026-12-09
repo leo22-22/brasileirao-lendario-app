@@ -14,6 +14,7 @@ import { CareerMatchDayScreen } from './screens/CareerMatchDayScreen.jsx';
 import { CareerTwoLegScreen } from './screens/CareerTwoLegScreen.jsx';
 import { CareerCopaLegScreen } from './screens/CareerCopaLegScreen.jsx';
 import { CareerSeasonReportScreen } from './screens/CareerSeasonReportScreen.jsx';
+import * as api from '../api.js';
 import { CareerFormationScreen } from './screens/CareerFormationScreen.jsx';
 import { CareerTableScreen } from './screens/CareerTableScreen.jsx';
 import { CareerCalendarScreen } from './screens/CareerCalendarScreen.jsx';
@@ -46,7 +47,7 @@ const SECTION_LABELS = {
   copa: 'Copa do Brasil', youth: 'Base', finance: 'Finanças', inbox: 'Caixa de entrada',
 };
 
-export function CareerApp({ onExit, onHudChange }) {
+export function CareerApp({ onExit, onHudChange, currentUser, onUser }) {
   const [save, setSave] = useState(() => loadCareerSave());
   const untouchedRef = useRef(save);
   // Com carreira salva, SEMPRE para na tela de "Continuar ou nova carreira"
@@ -55,6 +56,8 @@ export function CareerApp({ onExit, onHudChange }) {
   // Sempre abre na página de entrada (2026-11-13): com carreiras, mostra a
   // ativa + as outras; sem nenhuma, vira só o card de "Nova carreira".
   const [screen, setScreen] = useState('start');
+  const [careerRanking, setCareerRanking] = useState(null);
+  const careerRankingSentRef = useRef(null);
   // Overlay do calendário "passando" — vive AQUI (não dentro de CareerHub)
   // de propósito: quando o "Avançar" cai direto numa partida/confronto
   // pendente, o roteamento de tela troca pra CareerMatchDayScreen/
@@ -398,6 +401,24 @@ export function CareerApp({ onExit, onHudChange }) {
     setScreen('formation');
   }, []);
 
+  // Temporada encerrada vale ranking (/me/mode-result, mode 'career'): envia
+  // uma vez por temporada de cada carreira — reabrir o relatório não conta
+  // de novo (o servidor deduplica pela chave).
+  const reportForRanking = screen === 'season-report' ? save?.lastSeasonReport : null;
+  const rankingKey = reportForRanking?.ranking && save ? `career-${save.seed}-${reportForRanking.season}` : null;
+  useEffect(() => {
+    if (!rankingKey || careerRankingSentRef.current === rankingKey) return;
+    careerRankingSentRef.current = rankingKey;
+    if (!currentUser) { setCareerRanking({ key: rankingKey, state: { guest: true } }); return; }
+    setCareerRanking({ key: rankingKey, state: { pending: true } });
+    api.submitModeResult({ mode: 'career', key: rankingKey, ...reportForRanking.ranking })
+      .then(({ user, pointsEarned, capped, alreadyCounted }) => {
+        if (user) onUser?.(user);
+        setCareerRanking({ key: rankingKey, state: alreadyCounted ? { already: true } : { points: pointsEarned || 0, capped: !!capped } });
+      })
+      .catch(() => setCareerRanking({ key: rankingKey, state: { error: true } }));
+  }, [rankingKey, currentUser, onUser, reportForRanking]);
+
   if (screen === 'start') {
     return (
       <CareerStartScreen
@@ -440,7 +461,7 @@ export function CareerApp({ onExit, onHudChange }) {
   }
 
   if (screen === 'season-report' && save.lastSeasonReport) {
-    return <CareerSeasonReportScreen report={save.lastSeasonReport} onAdvance={handleAdvanceSeason} />;
+    return <CareerSeasonReportScreen report={save.lastSeasonReport} rankingPoints={careerRanking?.key === rankingKey ? careerRanking.state : null} onAdvance={handleAdvanceSeason} />;
   }
 
   if (save.pendingUserMatch) {

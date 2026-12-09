@@ -231,6 +231,32 @@ export async function ensureSchema() {
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     )
   `);
+
+  // Pontos de ranking dos modos que não passam por season-result: Desafio
+  // por link, Modo Carreira (fim de temporada) e Simulador 2027 (temporada
+  // simulada inteira). `result_key` evita contar o mesmo resultado duas vezes
+  // (UNIQUE por conta+modo); `points` guarda quanto valeu (0 quando o teto
+  // do dia já tinha sido atingido). O X1 usa multiplayer_matches.points.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS mode_results (
+      id INT PRIMARY KEY AUTO_INCREMENT,
+      user_id INT NOT NULL,
+      mode VARCHAR(16) NOT NULL,
+      result_key VARCHAR(64) NOT NULL,
+      points INT NOT NULL DEFAULT 0,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uq_mode_result (user_id, mode, result_key),
+      KEY idx_mode_result_user_day (user_id, mode, created_at),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+  // X1: quanto cada duelo rendeu no ranking (teto diário, ver /me/multiplayer-result).
+  try {
+    await pool.query('ALTER TABLE multiplayer_matches ADD COLUMN points INT NOT NULL DEFAULT 0');
+  } catch (err) {
+    const code = (err as { code?: string })?.code;
+    if (code !== 'ER_DUP_FIELDNAME') throw err;
+  }
 }
 
 export interface UserRow {

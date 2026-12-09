@@ -497,6 +497,14 @@ router.post('/atual-mission-result', async (req, res) => {
 // entram no histórico (o título já conta em multiplayer_wins via
 // season-result).
 const MP_MODES = new Set(['duelo', 'serieab', 'brasileirao', 'copa', 'atual2026']);
+const DUEL_POINTS: Record<string, number> = { win: 30, draw: 10, loss: 5 };
+const DUEL_DAILY_CAP = 10;
+
+async function addRankingPoints(userId: number, points: number) {
+  if (!points) return;
+  await pool.query('UPDATE users SET ranking_points = ranking_points + ? WHERE id = ?', [points, userId]);
+  await pool.query('INSERT INTO ranking_events (user_id, points) VALUES (?, ?)', [userId, points]);
+}
 const MP_OUTCOMES = new Set(['win', 'draw', 'loss', 'title', 'place']);
 async function mpHistory(userId: number) {
   const [rows] = await pool.query<RowDataPacket[]>(
@@ -521,12 +529,31 @@ router.post('/multiplayer-result', async (req, res) => {
       'INSERT IGNORE INTO multiplayer_matches (user_id, match_key, game_mode, outcome, position, opponent, score) VALUES (?, ?, ?, ?, ?, ?, ?)',
       [userId, matchKey, gameMode, outcome, position, opponent, score],
     );
+    let pointsEarned = 0;
     if (ins.affectedRows > 0) {
       const col = gameMode === 'duelo' ? ({ win: 'mp_duel_wins', draw: 'mp_duel_draws', loss: 'mp_duel_losses' } as Record<string, string>)[outcome] : null;
       await pool.query(`UPDATE users SET mp_games = mp_games + 1${col ? `, ${col} = ${col} + 1` : ''} WHERE id = ?`, [userId]);
+      // X1 vale ranking: vitória +30, derrota +5 (jogou até o fim), até
+      // DUEL_DAILY_CAP duelos pontuados por dia — o teto segura conta
+      // combinada jogando duelo atrás de duelo só pra farmar ponto.
+      // Ligas e Copa em sala já pontuam por season-result.
+      if (gameMode === 'duelo') {
+        const base = DUEL_POINTS[outcome] || 0;
+        if (base > 0) {
+          const [cnt] = await pool.query<RowDataPacket[]>(
+            "SELECT COUNT(*) AS n FROM multiplayer_matches WHERE user_id = ? AND game_mode = 'duelo' AND points > 0 AND created_at >= CURDATE()",
+            [userId],
+          );
+          if (Number(cnt[0]?.n || 0) < DUEL_DAILY_CAP) pointsEarned = base;
+        }
+        if (pointsEarned) {
+          await pool.query('UPDATE multiplayer_matches SET points = ? WHERE id = ?', [pointsEarned, ins.insertId]);
+          await addRankingPoints(userId, pointsEarned);
+        }
+      }
     }
     const [rows] = await pool.query<(UserRow & RowDataPacket)[]>('SELECT * FROM users WHERE id = ?', [userId]);
-    return res.json({ user: toPublicUser(rows[0]), counted: ins.affectedRows > 0, history: await mpHistory(userId) });
+    return res.json({ user: toPublicUser(rows[0]), counted: ins.affectedRows > 0, pointsEarned, history: await mpHistory(userId) });
   } catch (err) {
     console.error('[multiplayer-result]', err);
     return res.status(500).json({ error: 'Erro interno ao registrar a partida.' });
@@ -535,6 +562,78 @@ router.post('/multiplayer-result', async (req, res) => {
 router.get('/multiplayer-history', async (req, res) => {
   try { return res.json({ history: await mpHistory(req.userId!) }); }
   catch (err) { console.error('[multiplayer-history]', err); return res.status(500).json({ error: 'Erro interno.' }); }
+});
+
+// Pontos dos modos que não têm season-result: Desafio por link, Modo
+// Carreira e Simulador 2027. O cliente manda o resultado; a conta de pontos
+// é toda aqui (o cliente só exibe). `key` deduplica (mesmo resultado não
+// conta duas vezes) e cada modo tem um teto por dia.
+// Mexeu aqui, mexe no PontosDoRanking (App.jsx), que explica as regras.
+const MODE_DAILY_CAP: Record<string, number> = { link: 5, career: 5, simulador: 1 };
+const LINK_POINTS: Record<string, number> = { win: 20, draw: 8, loss: 3 };
+const SIMULADOR_POINTS = 25;
+const clampInt = (v: unknown, lo: number, hi: number) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= lo && n <= hi ? n : null;
+};
+
+/** Temporada do Modo Carreira: campanha por divisão + Copa + saldo de gols. */
+function careerSeasonPoints(b: Record<string, unknown>): number | null {
+  const division = b.division === 'A' || b.division === 'B' ? b.division : null;
+  const position = clampInt(b.position, 1, 20);
+  const goalsFor = clampInt(b.goalsFor, 0, 200);
+  const goalsAgainst = clampInt(b.goalsAgainst, 0, 200);
+  const copaStage = b.copaStage == null ? null : clampInt(b.copaStage, 0, 5);
+  if (!division || position == null || goalsFor == null || goalsAgainst == null) return null;
+  const promoted = !!b.promoted;
+  const fired = !!b.fired;
+  let campaign: number;
+  if (division === 'A') campaign = position === 1 ? 60 : Math.max(5, 21 - position);
+  else campaign = position === 1 ? 30 : position === 2 ? 25 : promoted ? 20 : Math.max(3, Math.round((21 - position) / 2));
+  if (fired) campaign = 0;
+  const copa = copaStage === 5 ? 40 : copaStage === 4 ? 15 : copaStage === 3 ? 5 : 0;
+  // Na Série B o saldo vale metade: lá a diferença técnica é maior e o
+  // campeão da B não pode render mais que o campeão da A.
+  const rawSaldo = Math.max(-60, Math.min(60, goalsFor - goalsAgainst));
+  const saldo = division === 'A' ? rawSaldo : Math.round(rawSaldo / 2);
+  return campaign + copa + saldo;
+}
+
+router.post('/mode-result', async (req, res) => {
+  try {
+    const userId = req.userId!;
+    const current = await getUserOr404(userId, res);
+    if (!current) return;
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const mode = String(b.mode || '');
+    const key = typeof b.key === 'string' ? b.key.slice(0, 64) : '';
+    if (!MODE_DAILY_CAP[mode] || !key) return res.status(400).json({ error: 'Resultado inválido.' });
+
+    let points: number | null = null;
+    if (mode === 'link') points = LINK_POINTS[String(b.result)] ?? null;
+    else if (mode === 'career') points = careerSeasonPoints(b);
+    else if (mode === 'simulador') points = clampInt(b.matches, 380, 380) != null ? SIMULADOR_POINTS : null;
+    if (points == null) return res.status(400).json({ error: 'Resultado inválido.' });
+
+    // Teto do dia: só contam os resultados que já renderam ponto hoje.
+    const [cnt] = await pool.query<RowDataPacket[]>(
+      'SELECT COUNT(*) AS n FROM mode_results WHERE user_id = ? AND mode = ? AND points <> 0 AND created_at >= CURDATE()',
+      [userId, mode],
+    );
+    const capped = Number(cnt[0]?.n || 0) >= MODE_DAILY_CAP[mode];
+    const pointsEarned = capped ? 0 : points;
+    const [ins] = await pool.query<ResultSetHeader>(
+      'INSERT IGNORE INTO mode_results (user_id, mode, result_key, points) VALUES (?, ?, ?, ?)',
+      [userId, mode, key, pointsEarned],
+    );
+    if (ins.affectedRows === 0) return res.json({ user: toPublicUser(current), alreadyCounted: true, pointsEarned: 0 });
+    await addRankingPoints(userId, pointsEarned);
+    const [rows] = await pool.query<(UserRow & RowDataPacket)[]>('SELECT * FROM users WHERE id = ?', [userId]);
+    return res.json({ user: toPublicUser(rows[0]), pointsEarned, capped, dailyCap: MODE_DAILY_CAP[mode] });
+  } catch (err) {
+    console.error('[mode-result]', err);
+    return res.status(500).json({ error: 'Erro interno ao registrar os pontos.' });
+  }
 });
 
 // Copa do Brasil Lendária: registra a campanha que acabou e devolve o
