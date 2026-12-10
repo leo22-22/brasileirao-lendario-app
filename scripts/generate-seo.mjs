@@ -311,7 +311,7 @@ html[data-theme="dark"] .pre a{color:#8FD1A8}
 .pre-foot p{opacity:.6;font-size:13px}
 </style>`;
 
-function patchHtml(template, { title, description, routePath, robots, ogImage, jsonLdBlocks, bodyHtml }) {
+function patchHtml(template, { title, description, routePath, robots, ogImage, jsonLdBlocks, bodyHtml, kind = 'page' }) {
   const url = `${SITE_URL}${routePath}`;
   let out = template;
   out = out.replace(/<title>.*?<\/title>/s, `<title>${escapeHtml(title)}</title>`);
@@ -346,7 +346,7 @@ function patchHtml(template, { title, description, routePath, robots, ogImage, j
   }
   out = out.replace('</head>', `${PRERENDER_CSS}
 </head>`);
-  out = out.replace('<div id="root"></div>', `<div id="root"><div class="pre">${bodyHtml}
+  out = out.replace('<div id="root"></div>', `<div id="root"><div class="pre" data-kind="${kind}">${bodyHtml}
     ${footerHtml()}</div></div>`);
   return out;
 }
@@ -490,6 +490,32 @@ function main() {
     }));
     count++;
   }
+
+  // 404 de verdade: server/index.ts manda este arquivo com status 404 pra
+  // qualquer rota que não exista (antes respondia 200 com a home vazia —
+  // "soft 404", que o Google conta como página de baixo valor).
+  writeRoute('/404', patchHtml(template, {
+    title: 'Página não encontrada — Brasileirão Lendário',
+    description: 'Esta página não existe no Brasileirão Lendário.',
+    routePath: '/404',
+    robots: 'noindex, follow',
+    ogImage: `${SITE_URL}/og-image.png`,
+    kind: '404',
+    bodyHtml: `
+    <header><nav aria-label="Trilha de navegação" class="pre-crumbs"><a href="/">Início</a> › <span>Página não encontrada</span></nav></header>
+    <main>
+      <article>
+        <h1>Página não encontrada</h1>
+        <p>O endereço que você abriu não existe ou mudou de lugar. Pode ter sido um link antigo ou um erro de digitação.</p>
+        <ul>
+          <li><a href="/">Jogar o Brasileirão Lendário</a></li>
+          <li><a href="/times">Ver os elencos históricos</a></li>
+          <li><a href="/artigos">Ler os artigos</a></li>
+          <li><a href="/como-jogar">Aprender a jogar</a></li>
+        </ul>
+      </article>
+    </main>`,
+  }));
 
   fs.writeFileSync(path.join(DIST, 'sitemap.xml'), buildSitemap());
 

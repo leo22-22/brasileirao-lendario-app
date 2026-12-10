@@ -1,6 +1,5 @@
 import './env.js';
 import path from 'path';
-import fs from 'fs';
 import { fileURLToPath } from 'url';
 import express from 'express';
 import cors from 'cors';
@@ -14,6 +13,7 @@ import notifyRoutes from './routes/notify.js';
 import adminRoutes from './routes/admin.js';
 import { ensureSchema } from './db.js';
 import { startScheduler } from './scheduler.js';
+import { mountSite } from './site.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -99,30 +99,9 @@ app.use('/api', (req, res) => {
   res.status(404).json({ error: 'Rota não encontrada.' });
 });
 
-// Serve o front-end buildado (vite build → dist/ na raiz do repo) e cai no
-// index.html para qualquer rota que não seja da API (SPA client-side routing).
-const distPath = path.join(__dirname, '../../dist');
-// `index: false`: sem isso o express.static respondia `/` com o
-// dist/index.html vazio (comportamento padrão de pasta) e a versão
-// pré-renderizada da home (abaixo) NUNCA era servida — a home chegava pro
-// Google sem conteúdo nenhum, que era exatamente o motivo da recusa do
-// AdSense ("telas sem conteúdo" / "conteúdo de baixo valor").
-app.use(express.static(distPath, { index: false }));
-// SEO: scripts/generate-seo.mjs roda depois do `vite build` e escreve uma
-// versão pré-renderizada (title/description/OG/JSON-LD/conteúdo real já no
-// HTML) de cada rota de conteúdo em dist/_prerender/{rota}.html — sem isso,
-// TODO crawler que não executa JS (Facebook, WhatsApp, Discord, Bing) via
-// só a casca genérica da home em qualquer URL do site. Quando o arquivo pré-
-// renderizado não existe (rota não coberta, ou dist/_prerender ainda não foi
-// gerado), cai exatamente no comportamento de sempre.
-app.get('*', (req, res) => {
-  const routePath = req.path === '/' ? 'index' : req.path.replace(/^\/+/, '').replace(/\/+$/, '');
-  const prerenderedFile = path.join(distPath, '_prerender', `${routePath}.html`);
-  if (prerenderedFile.startsWith(path.join(distPath, '_prerender')) && fs.existsSync(prerenderedFile)) {
-    return res.sendFile(prerenderedFile);
-  }
-  res.sendFile(path.join(distPath, 'index.html'));
-});
+// Front-end buildado (dist/ na raiz do repo): arquivos estáticos, páginas
+// pré-renderizadas e 404 de verdade — ver server/site.ts.
+mountSite(app, path.join(__dirname, '../../dist'));
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 app.use((err: Error, req: express.Request, res: express.Response, _next: express.NextFunction) => {

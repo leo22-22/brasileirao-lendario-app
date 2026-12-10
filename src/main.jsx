@@ -19,7 +19,19 @@ import './ui/ui.css'
 // do JS decidir qual bundle interativo carregar.
 const pathname = window.location.pathname
 const isKnownTeamPage = pathname.startsWith('/times/') && TEAMS.some(t => t.id === pathname.slice('/times/'.length))
-const isContentRoute = pathname === '/times' || isKnownTeamPage || !!INFO_ROUTES[pathname]
+// Páginas cujo texto existe SÓ no HTML pré-renderizado (artigos, 404 e o
+// conteúdo editorial das páginas de elenco): o servidor marca o tipo em
+// .pre[data-kind]. Guardamos o HTML antes de o React montar, e o ContentApp
+// mostra exatamente o mesmo texto (quem roda JS — inclusive o Google — vê o
+// mesmo que quem não roda).
+const preEl = document.querySelector('#root > .pre[data-kind]')
+const preKind = preEl?.getAttribute('data-kind') || null
+if (preEl) {
+  const clone = preEl.cloneNode(true)
+  clone.querySelector('footer.pre-foot')?.remove()
+  window.__PRERENDER__ = { kind: preKind, html: clone.innerHTML }
+}
+const isContentRoute = pathname === '/times' || isKnownTeamPage || !!INFO_ROUTES[pathname] || ['404', 'article', 'articles'].includes(preKind)
 
 const root = ReactDOM.createRoot(document.getElementById('root'))
 

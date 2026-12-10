@@ -80,6 +80,16 @@ function ContentShell({ onHome, onNavigateInfo, onNavigateTeams, maxWidth = 760,
   );
 }
 
+// Página cujo conteúdo é o HTML pré-renderizado (artigos, 404, elenco) —
+// mesma casca (cabeçalho/rodapé) das outras páginas de conteúdo.
+export function PrerenderedPage({ html, onHome, onNavigateInfo, onNavigateTeams }) {
+  return (
+    <ContentShell onHome={onHome} onNavigateInfo={onNavigateInfo} onNavigateTeams={onNavigateTeams}>
+      <div className="prose-html" dangerouslySetInnerHTML={{ __html: html }} />
+    </ContentShell>
+  );
+}
+
 const INFO_ICON = { 'como-jogar': 'info', sobre: 'info', termos: 'list', privacidade: 'lock', contato: 'chat' };
 const proseStyle = { fontSize: 15, lineHeight: 1.75, color: 'var(--ink-2)' };
 const h2Style = { fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 34, letterSpacing: '-0.02em', lineHeight: 1.1, margin: '0 0 18px', color: 'var(--ink)' };

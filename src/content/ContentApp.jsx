@@ -8,7 +8,7 @@ import { useState, useEffect } from 'react';
 import { TEAMS } from '../data/teams.js';
 import { INFO_ROUTES } from '../data/info-content.js';
 import { canonicalPathFor, canonicalTeamsPath, parseTeamsPathname } from '../lib/routes.js';
-import { InfoPage, TeamsIndexPage, TeamDetailPage } from './ContentPages.jsx';
+import { InfoPage, TeamsIndexPage, TeamDetailPage, PrerenderedPage } from './ContentPages.jsx';
 import { isAdEligiblePath, loadAdSense } from './adsense.js';
 
 function goHome() {
@@ -51,6 +51,12 @@ export default function ContentApp() {
     setInfoPage(null);
   };
 
+  // Artigos, 404 e páginas de elenco: o texto vem pronto do HTML
+  // pré-renderizado (ver main.jsx). Navegação entre elas é por <a href> comum.
+  const pre = window.__PRERENDER__;
+  if (pre && ['404', 'article', 'articles', 'team'].includes(pre.kind) && !infoPage && teamsPage !== 'index') {
+    return <PrerenderedPage html={pre.html} onHome={goHome} onNavigateInfo={navigateToInfo} onNavigateTeams={navigateToTeamsIndex} />;
+  }
   if (infoPage) {
     return <InfoPage tab={infoPage} onNavigate={navigateToInfo} onClose={goHome} onNavigateTeams={navigateToTeamsIndex} />;
   }
