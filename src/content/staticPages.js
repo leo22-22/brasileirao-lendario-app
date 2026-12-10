@@ -8,7 +8,7 @@
 //
 // Termos e Privacidade NÃO são parecer jurídico — vale revisão de alguém da
 // área antes de tratar como definitivos.
-import { CONTACT_EMAIL } from '../data/info-content.js';
+import { CONTACT_EMAIL, HOW_TO_PLAY_STEPS } from '../data/info-content.js';
 
 export const LEGAL_UPDATED_AT = '10 de dezembro de 2026';
 export const INSTAGRAM_HANDLE = 'leonardo_ranuci';
@@ -157,7 +157,54 @@ export function contatoHtml() {
         <p>Pedidos sobre os seus dados (acesso, correção ou exclusão) também vão para ${mail}. Os detalhes estão na <a href="/privacidade">Política de Privacidade</a>.</p>`;
 }
 
+// Modos de jogo — usado na home pré-renderizada e no Como Jogar.
+export function modosListHtml() {
+  return `<ul>
+          <li><strong>Brasileirão Lendário.</strong> Pontos corridos com Série A e Série B: 38 rodadas, acesso, rebaixamento e mata-mata de acesso. Com a janela do meio do ano dá pra trocar até dois jogadores, e as temporadas seguidas com o mesmo elenco viram uma dinastia.</li>
+          <li><strong>Copa do Brasil Lendária.</strong> Mata-mata de 32 times, ida e volta, pênaltis e final em jogo único. O jogo guarda o seu recorde pessoal: até onde você já chegou e com qual time.</li>
+          <li><strong>Brasileirão Atual e Desafio do dia.</strong> Os clubes da Série A com os elencos reais da temporada. Todo dia sai uma missão nova, com as rodadas anteriores já disputadas: tirar um time do Z4 a poucas rodadas do fim, segurar uma vaga na Libertadores, buscar o título.</li>
+          <li><strong>Modo Carreira.</strong> Assuma um clube da Série A ou da Série B: orçamento, folha salarial, contratos, mercado de transferências, empréstimos, categoria de base, lesões e uma diretoria que cobra resultado.</li>
+          <li><strong>Simulador do Brasileirão.</strong> A Série A inteira simulada jogo a jogo, ao vivo ou só o resultado, com classificação e artilharia.</li>
+          <li><strong>Supercopa do dia.</strong> Um confronto por dia contra um time lendário, igual para todo mundo, com sequência de dias e ranking do dia.</li>
+          <li><strong>Modo Livre.</strong> Escolha de 2 a 16 times de qualquer época: só eles aparecem no sorteio do draft, em rodízio. Os 19 adversários da liga são sorteados do acervo inteiro.</li>
+          <li><strong>Jogar com amigos.</strong> Salas online, partida rápida com quem estiver online (X1, Brasileirão ou Copa) e desafio por link.</li>
+        </ul>`;
+}
+
+export function comoJogarHtml() {
+  const steps = HOW_TO_PLAY_STEPS.map(s => `<li><strong>${s.title}.</strong> ${s.text}</li>`).join('\n          ');
+  return `
+        <h1>Como jogar o Brasileirão Lendário</h1>
+        <p>O Brasileirão Lendário é um simulador de futebol em que você monta o seu time escolhendo jogadores de elencos históricos do futebol brasileiro e disputa campeonatos com ele. Não precisa instalar nada nem criar conta para começar: o jogo roda no navegador, no celular ou no computador. Este guia explica o caminho de uma temporada, do draft ao título.</p>
+
+        <h2>Passo a passo</h2>
+        <ol>
+          ${steps}
+        </ol>
+
+        <h2>Durante a partida</h2>
+        <p>As partidas são simuladas lance a lance, e você acompanha o placar, os gols e os cartões em tempo real. No intervalo e nas pausas dá para fazer substituições e mexer na tática: trocar o esquema, arrastar um titular para outra vaga ou improvisar um jogador fora de posição. Jogador improvisado rende menos, e o jogo marca isso com um ponto vermelho no campinho.</p>
+        <p>Cartões e lesões contam ao longo da temporada. Três amarelos ou um vermelho direto suspendem o jogador, e o reserva da mesma posição entra no lugar dele. Por isso o banco importa: um elenco sem reserva para a lateral, por exemplo, sofre quando o titular fica fora.</p>
+
+        <h2>Modos de jogo</h2>
+        ${modosListHtml()}
+
+        <h2>Ranking e conta</h2>
+        <p>Você começa a jogar sem cadastro. Ao terminar o primeiro campeonato, o jogo pede uma conta gratuita, que guarda o seu histórico de temporadas e faz os resultados valerem pontos no ranking geral do site: títulos, campanhas, vitórias contra amigos e desafios do dia somam pontos, com limites diários para ninguém inflar a tabela.</p>
+
+        <h2>Dicas para começar</h2>
+        <ul>
+          <li>Comece no nível Normal até entender o ritmo das partidas; o Lendário é para quem já conhece o jogo.</li>
+          <li>Não gaste os pulos do draft logo nas primeiras rodadas: as vagas mais difíceis de preencher costumam aparecer no fim.</li>
+          <li>Escolha o capitão no setor em que o bônus faz mais diferença para a sua formação.</li>
+          <li>Monte o banco pensando em suspensões: pelo menos um reserva para cada setor.</li>
+        </ul>
+        <p>Quer conhecer os times antes de jogar? Veja os <a href="/times">elencos históricos</a>. Dúvidas ou sugestões: <a href="/contato">fale com a gente</a>.</p>
+        <p><a class="pre-cta" href="/">Jogar agora</a></p>`;
+}
+
 export const STATIC_PAGE_HTML = {
+  'como-jogar': comoJogarHtml,
   sobre: sobreHtml,
   privacidade: privacidadeHtml,
   termos: termosHtml,

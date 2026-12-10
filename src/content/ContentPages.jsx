@@ -11,7 +11,7 @@
 import { useState, useMemo } from 'react';
 import { TEAMS } from '../data/teams.js';
 import { CLUB_LOGOS } from '../data/club-logos.js';
-import { CONTACT_EMAIL, INFO_TABS, HOW_TO_PLAY_STEPS, CLUB_STADIUMS } from '../data/info-content.js';
+import { CONTACT_EMAIL, INFO_TABS, CLUB_STADIUMS } from '../data/info-content.js';
 import { hexToRgba, ovrColor, posOrderIndex, parseTeamLabel } from '../lib/format.js';
 import { teamInk } from '../lib/color.js';
 import { ERA_BUCKETS } from '../lib/eras.js';
@@ -91,8 +91,6 @@ export function PrerenderedPage({ html, onHome, onNavigateInfo, onNavigateTeams 
 }
 
 const INFO_ICON = { 'como-jogar': 'info', sobre: 'info', termos: 'list', privacidade: 'lock', contato: 'chat' };
-const proseStyle = { fontSize: 15, lineHeight: 1.75, color: 'var(--ink-2)' };
-const h2Style = { fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 34, letterSpacing: '-0.02em', lineHeight: 1.1, margin: '0 0 18px', color: 'var(--ink)' };
 
 // Como Jogar, Termos de Uso, Política de Privacidade e Contato — página cheia
 // com URL própria, não um modal solto: dá pra compartilhar/favoritar o link
@@ -109,24 +107,6 @@ export function InfoPage({ tab, onNavigate, onClose, onNavigateTeams }) {
         style={{ marginBottom: 28 }}
       />
       <article style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 20, padding: 'clamp(20px, 4vw, 36px)' }}>
-        {tab === 'como-jogar' && (
-          <div style={proseStyle}>
-            <span className="ui-eyebrow"><i />Guia rápido</span>
-            <h2 style={{ ...h2Style, marginTop: 10 }}>Como <em style={{ color: 'var(--gold-ink)' }}>jogar</em></h2>
-            <ol style={{ display: 'grid', gap: 18, listStyle: 'none', padding: 0, margin: 0 }}>
-              {HOW_TO_PLAY_STEPS.map((step, i) => (
-                <li key={step.title} style={{ display: 'grid', gridTemplateColumns: '44px 1fr', gap: 14, alignItems: 'start' }}>
-                  <span style={{ fontFamily: 'var(--font-serif)', fontStyle: 'italic', fontSize: 30, color: 'var(--gold-ink)', lineHeight: 1 }}>{String(i + 1).padStart(2, '0')}</span>
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: 16, color: 'var(--ink)', marginBottom: 4 }}>{step.title}</div>
-                    <div style={{ fontSize: 14.5, color: 'var(--ink-2)', lineHeight: 1.65 }}>{step.text}</div>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
-
         {STATIC_PAGE_HTML[tab] && (
           <div className="prose-html" dangerouslySetInnerHTML={{ __html: STATIC_PAGE_HTML[tab]() }} />
         )}
@@ -200,7 +180,7 @@ export function TeamsIndexPage({ onBack, onOpenTeam, onNavigateInfo, onNavigateT
               const p = t.colors?.p || '#1a1a1a';
               const s2 = t.colors?.s || '#2b2b2b';
               return (
-                <button key={t.id} type="button" className="hl-team hl-card-hover" onClick={() => onOpenTeam(t.id)} style={{ textAlign: 'left', cursor: 'pointer', padding: 0, fontFamily: 'var(--font-body)', color: 'var(--ink)' }}>
+                <a key={t.id} href={`/times/${t.id}`} className="hl-team hl-card-hover" onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; e.preventDefault(); onOpenTeam(t.id); }} style={{ textAlign: 'left', cursor: 'pointer', padding: 0, fontFamily: 'var(--font-body)', color: 'var(--ink)', textDecoration: 'none', display: 'block' }}>
                   <div className="hl-band" style={{ background: `linear-gradient(0deg, rgba(0,0,0,0.38), rgba(0,0,0,0) 65%), linear-gradient(135deg, ${p} 0 55%, ${s2} 55%)` }}>
                     {CLUB_LOGOS[t.club] && <img src={CLUB_LOGOS[t.club]} alt="" className="hl-crest" onError={e => { e.currentTarget.style.display = 'none'; }} />}
                     <span className="hl-yr">{t.year}</span>
@@ -209,7 +189,7 @@ export function TeamsIndexPage({ onBack, onOpenTeam, onNavigateInfo, onNavigateT
                     <h4>{baseName}</h4>
                     <p>{achievement || `${t.players.length} jogadores`}</p>
                   </div>
-                </button>
+                </a>
               );
             })}
           </div>

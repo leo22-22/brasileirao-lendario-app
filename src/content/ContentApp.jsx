@@ -45,10 +45,10 @@ export default function ContentApp() {
     setTeamsPage('index');
     setInfoPage(null);
   };
+  // Página de elenco: recarrega pra vir o HTML pré-renderizado completo
+  // (escalação, notas, comparações), que só existe no servidor.
   const navigateToTeam = (id) => {
-    window.history.pushState(null, '', canonicalTeamsPath(id));
-    setTeamsPage(id);
-    setInfoPage(null);
+    window.location.href = canonicalTeamsPath(id);
   };
 
   // Artigos, 404 e páginas de elenco: o texto vem pronto do HTML
