@@ -9,7 +9,10 @@
     "build": "vite build && node scripts/generate-seo.mjs && npm install --prefix server && npm run build --prefix server",
     "generate-seo": "node scripts/generate-seo.mjs",
     "start": "node server/dist/index.js",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "seo:check": "node scripts/seo-checklist.mjs",
+    "seo:teams": "node scripts/audit-teams.mjs",
+    "seo:notes": "node scripts/team-notes.mjs"
   },
   "dependencies": {
     "peerjs": "^1.5.5",
