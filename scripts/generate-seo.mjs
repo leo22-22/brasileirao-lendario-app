@@ -25,6 +25,7 @@ import { TEAMS } from '../src/data/teams.js';
 import { CLUB_LOGOS } from '../src/data/club-logos.js';
 import { CONTACT_EMAIL, HOW_TO_PLAY_STEPS } from '../src/data/info-content.js';
 import { isAdEligiblePath, adSenseScriptTag } from '../src/content/adsense.js';
+import { sobreHtml, privacidadeHtml, termosHtml, contatoHtml, footerHtml } from '../src/content/staticPages.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
@@ -267,49 +268,14 @@ function renderComoJogarBody() {
     </main>`;
 }
 
-function renderTermosBody() {
+// Sobre/Termos/Privacidade/Contato: texto em src/content/staticPages.js — a
+// MESMA fonte que o React usa (InfoPage), pra o HTML pré-renderizado e a
+// página depois do JS nunca divergirem.
+function staticPageBody(crumb, html) {
   return `
-    <header><nav aria-label="Trilha de navegação"><a href="/">Início</a> › <span>Termos de Uso</span></nav></header>
+    <header><nav aria-label="Trilha de navegação"><a href="/">Início</a> › <span>${crumb}</span></nav></header>
     <main>
-      <article>
-        <h1>Termos de Uso</h1>
-        <p><strong>Sobre o jogo.</strong> Brasileirão Lendário é um simulador de futebol gratuito, feito por fã, sem qualquer vínculo oficial com a CBF, clubes ou federações — os nomes de times e jogadores históricos aparecem em caráter editorial/homenagem, sem fins comerciais associados a essas marcas.</p>
-        <p><strong>Sem apostas ou dinheiro real.</strong> Não há qualquer forma de aposta, prêmio em dinheiro ou compra dentro do jogo. É puramente entretenimento.</p>
-        <p><strong>Sua conta.</strong> Você é responsável por manter sua senha em segurança. Pode excluir sua conta e todos os dados associados a qualquer momento, direto no painel de conta.</p>
-        <p><strong>Modo multiplayer.</strong> Ao jogar com outras pessoas, espera-se conduta respeitosa. Não há moderação em tempo real do chat — use o bom senso.</p>
-        <p><strong>Sem garantias.</strong> O serviço é fornecido "como está". Não garantimos disponibilidade ininterrupta nem ausência total de erros.</p>
-        <p><strong>Mudanças.</strong> Estes termos podem ser atualizados conforme o jogo evolui.</p>
-        <p>Dúvidas: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p>
-      </article>
-    </main>`;
-}
-
-function renderPrivacidadeBody() {
-  return `
-    <header><nav aria-label="Trilha de navegação"><a href="/">Início</a> › <span>Privacidade</span></nav></header>
-    <main>
-      <article>
-        <h1>Política de Privacidade</h1>
-        <p><strong>O que coletamos.</strong> Nome de usuário, email e senha (guardada só como hash, nunca em texto puro) ao criar conta; estatísticas de jogo (temporadas, gols, títulos etc.) associadas à sua conta; e o endereço IP das suas requisições, usado só pra limitar tentativas de login e evitar abuso — não pra rastreamento.</p>
-        <p><strong>Armazenamento local.</strong> O progresso da partida em andamento e o token de login ficam salvos no seu próprio navegador (localStorage), não em nossos servidores.</p>
-        <p><strong>Google Analytics.</strong> Usamos o Google Analytics pra entender, de forma agregada, como o site é usado (páginas vistas, eventos como criar conta ou completar uma temporada). Não vendemos nem compartilhamos seus dados pessoais com terceiros pra fins de publicidade.</p>
-        <p><strong>Seus direitos.</strong> Você pode acessar, corrigir ou excluir seus dados a qualquer momento — a exclusão de conta (disponível no painel) apaga permanentemente seu registro do nosso banco de dados.</p>
-        <p><strong>Menores de idade.</strong> O jogo não é direcionado especificamente a crianças menores de 13 anos.</p>
-        <p>Dúvidas ou solicitações sobre seus dados: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p>
-      </article>
-    </main>`;
-}
-
-function renderContatoBody() {
-  return `
-    <header><nav aria-label="Trilha de navegação"><a href="/">Início</a> › <span>Contato</span></nav></header>
-    <main>
-      <article>
-        <h1>Fala com a gente!</h1>
-        <p>Esse jogo é feito por (e pra) quem ama futebol brasileiro — então toda ideia é bem-vinda:</p>
-        <p><strong>🏟️ Quer que a gente adicione algum time histórico que falta?</strong> Manda os 20 atletas completos (titulares + reservas) do elenco que você quer ver no jogo, com posição de cada um — a gente confere e, se entrar, divulga aqui no site quem teve a ideia.</p>
-        <p><strong>💡 Tem alguma sugestão, bug pra reportar ou só quer trocar uma ideia?</strong> Manda pra gente também — toda sugestão que vira novidade no jogo, o crédito é seu.</p>
-        <p><a href="mailto:${CONTACT_EMAIL}">✉️ ${CONTACT_EMAIL}</a></p>
+      <article>${html}
       </article>
     </main>`;
 }
@@ -339,6 +305,10 @@ html[data-theme="dark"] .pre a{color:#8FD1A8}
 .pre table{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0 20px}
 .pre th,.pre td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(27,36,32,.12)}
 .pre img{max-width:100%;height:auto}
+.pre-foot{margin-top:48px;padding-top:20px;border-top:1px solid rgba(27,36,32,.14);font-size:14px}
+.pre-foot nav{display:flex;flex-wrap:wrap;gap:4px 18px}
+.pre-foot nav a{display:inline-block;padding:8px 0}
+.pre-foot p{opacity:.6;font-size:13px}
 </style>`;
 
 function patchHtml(template, { title, description, routePath, robots, ogImage, jsonLdBlocks, bodyHtml }) {
@@ -376,7 +346,8 @@ function patchHtml(template, { title, description, routePath, robots, ogImage, j
   }
   out = out.replace('</head>', `${PRERENDER_CSS}
 </head>`);
-  out = out.replace('<div id="root"></div>', `<div id="root"><div class="pre">${bodyHtml}</div></div>`);
+  out = out.replace('<div id="root"></div>', `<div id="root"><div class="pre">${bodyHtml}
+    ${footerHtml()}</div></div>`);
   return out;
 }
 
@@ -391,6 +362,7 @@ function buildSitemap() {
   const urls = [
     { loc: '/', changefreq: 'weekly', priority: '1.0' },
     { loc: '/como-jogar', changefreq: 'monthly', priority: '0.8' },
+    { loc: '/sobre', changefreq: 'monthly', priority: '0.5' },
     { loc: '/termos-de-uso', changefreq: 'monthly', priority: '0.3' },
     { loc: '/privacidade', changefreq: 'monthly', priority: '0.3' },
     { loc: '/contato', changefreq: 'monthly', priority: '0.5' },
@@ -432,24 +404,31 @@ function main() {
       breadcrumbName: 'Como Jogar',
     },
     {
+      routePath: '/sobre',
+      title: 'Sobre o Brasileirão Lendário — quem faz, ratings e fontes',
+      description: 'Quem faz o Brasileirão Lendário, por que o jogo existe, como os overalls dos jogadores são definidos e de onde vêm os dados históricos dos elencos.',
+      bodyHtml: staticPageBody('Sobre', sobreHtml()),
+      breadcrumbName: 'Sobre',
+    },
+    {
       routePath: '/termos-de-uso',
       title: 'Termos de Uso — Brasileirão Lendário',
       description: 'Termos de uso do Brasileirão Lendário: simulador de futebol gratuito, sem apostas ou dinheiro real, feito por fã e sem vínculo oficial com clubes ou federações.',
-      bodyHtml: renderTermosBody(),
+      bodyHtml: staticPageBody('Termos de Uso', termosHtml()),
       breadcrumbName: 'Termos de Uso',
     },
     {
       routePath: '/privacidade',
       title: 'Política de Privacidade — Brasileirão Lendário',
-      description: 'Política de privacidade do Brasileirão Lendário: o que coletamos, como armazenamos e quais são seus direitos sobre seus dados.',
-      bodyHtml: renderPrivacidadeBody(),
+      description: 'Política de privacidade do Brasileirão Lendário: dados coletados, cookies, Google AdSense e Analytics, bases legais da LGPD e como exercer seus direitos.',
+      bodyHtml: staticPageBody('Privacidade', privacidadeHtml()),
       breadcrumbName: 'Privacidade',
     },
     {
       routePath: '/contato',
       title: 'Contato — Brasileirão Lendário',
-      description: 'Fale com o Brasileirão Lendário: sugira um time histórico, reporte um bug ou mande sua ideia pro jogo.',
-      bodyHtml: renderContatoBody(),
+      description: 'Fale com o Brasileirão Lendário por e-mail ou Instagram: sugira um time histórico, corrija um elenco ou reporte um bug.',
+      bodyHtml: staticPageBody('Contato', contatoHtml()),
       breadcrumbName: 'Contato',
     },
   ];

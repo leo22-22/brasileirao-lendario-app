@@ -1,5 +1,6 @@
 // Componentes base do tema claro. Estilo em ui.css (importado no main.jsx).
 import { useEffect, useRef, useState } from 'react';
+import { FOOTER_NAV } from '../content/staticPages.js';
 import { Icon } from './icons.jsx';
 import { useFocusTrap } from './primitives.jsx';
 
@@ -163,17 +164,23 @@ export function BrandMark({ size = 20 }) {
   );
 }
 
-export const FOOTER_LINKS = [['como-jogar', 'Como Jogar'], ['termos', 'Termos de Uso'], ['privacidade', 'Política de Privacidade'], ['contato', 'Contato']];
-
+// Links de verdade (<a href>) — o Google segue e quem abre em nova aba
+// também. Dentro do jogo, as páginas institucionais e o índice de elencos
+// abrem como camada sem recarregar (onNavigateInfo/onNavigateTeams); o resto
+// (Artigos) navega normalmente.
 export function SiteFooter({ onNavigateInfo, onNavigateTeams }) {
+  const handle = (l) => (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+    if (l.tab && onNavigateInfo) { e.preventDefault(); onNavigateInfo(l.tab); }
+    else if (l.href === '/times' && onNavigateTeams) { e.preventDefault(); onNavigateTeams(); }
+  };
   return (
     <footer className="ui-footer">
       <span>© {new Date().getFullYear()} Brasileirão Lendário</span>
-      <nav>
-        {FOOTER_LINKS.map(([id, label]) => (
-          <button key={id} type="button" onClick={() => onNavigateInfo(id)}>{label}</button>
+      <nav aria-label="Páginas do site">
+        {FOOTER_NAV.map(l => (
+          <a key={l.href} href={l.href} onClick={handle(l)}>{l.label}</a>
         ))}
-        <button type="button" onClick={onNavigateTeams}>Elencos</button>
       </nav>
     </footer>
   );

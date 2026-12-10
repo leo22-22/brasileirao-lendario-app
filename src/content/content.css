@@ -1,0 +1,21 @@
+/* Texto corrido das páginas de conteúdo (Sobre, Privacidade, Termos,
+   Contato, artigos e o conteúdo editorial das páginas de elenco). O HTML vem
+   pronto de src/content/staticPages.js / dist/_prerender, por isso o estilo
+   é por tag, escopado na classe. */
+.prose-html { font-size: 16px; line-height: 1.75; color: var(--ink-2); overflow-wrap: anywhere; }
+.prose-html h1 { font-family: var(--font-serif); font-weight: 400; font-size: clamp(30px, 7vw, 40px); letter-spacing: -0.02em; line-height: 1.1; margin: 0 0 18px; color: var(--ink); }
+.prose-html h2 { font-family: var(--font-serif); font-weight: 400; font-size: clamp(22px, 5vw, 28px); line-height: 1.2; margin: 34px 0 10px; color: var(--ink); }
+.prose-html h3 { font-weight: 600; font-size: 17px; margin: 24px 0 8px; color: var(--ink); }
+.prose-html p { margin: 0 0 14px; }
+.prose-html ul, .prose-html ol { padding-left: 22px; margin: 0 0 16px; }
+.prose-html li { margin: 0 0 8px; }
+.prose-html a { color: var(--gold-ink); text-decoration: underline; text-underline-offset: 3px; }
+.prose-html strong { color: var(--ink); }
+.prose-html em { color: var(--muted); }
+.prose-html table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 12px 0 20px; display: block; overflow-x: auto; }
+.prose-html th, .prose-html td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.prose-html th { color: var(--ink); font-weight: 600; }
+.prose-html nav.pre-crumbs { font: 500 12px/1.4 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 22px; }
+.prose-html nav.pre-crumbs a { color: inherit; }
+.prose-html .pre-meta { font-size: 13.5px; color: var(--muted); margin: -8px 0 20px; }
+.prose-html .pre-cta { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--green); color: #fff; font-weight: 500; text-decoration: none; margin-top: 8px; }

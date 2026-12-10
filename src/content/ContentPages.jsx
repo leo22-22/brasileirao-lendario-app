@@ -18,6 +18,8 @@ import { ERA_BUCKETS } from '../lib/eras.js';
 import { Icon, SiteFooter, Tabs, Input, Button, Tag, TeamBadge } from '../ui/index.jsx';
 import { AppHeader, HeaderMenu } from '../ui/AppHeader.jsx';
 import '../home/home.css';
+import './content.css';
+import { STATIC_PAGE_HTML } from './staticPages.js';
 import { displayName } from '../lib/displayName.js';
 
 
@@ -78,7 +80,7 @@ function ContentShell({ onHome, onNavigateInfo, onNavigateTeams, maxWidth = 760,
   );
 }
 
-const INFO_ICON = { 'como-jogar': 'info', termos: 'list', privacidade: 'lock', contato: 'chat' };
+const INFO_ICON = { 'como-jogar': 'info', sobre: 'info', termos: 'list', privacidade: 'lock', contato: 'chat' };
 const proseStyle = { fontSize: 15, lineHeight: 1.75, color: 'var(--ink-2)' };
 const h2Style = { fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 34, letterSpacing: '-0.02em', lineHeight: 1.1, margin: '0 0 18px', color: 'var(--ink)' };
 
@@ -115,41 +117,8 @@ export function InfoPage({ tab, onNavigate, onClose, onNavigateTeams }) {
           </div>
         )}
 
-        {tab === 'termos' && (
-          <div style={proseStyle}>
-            <h2 style={h2Style}>Termos de Uso</h2>
-            <p><b>Sobre o jogo.</b> Brasileirão Lendário é um simulador de futebol gratuito, feito por fã, sem qualquer vínculo oficial com a CBF, clubes ou federações — os nomes de times e jogadores históricos aparecem em caráter editorial/homenagem, sem fins comerciais associados a essas marcas.</p>
-            <p><b>Sem apostas ou dinheiro real.</b> Não há qualquer forma de aposta, prêmio em dinheiro ou compra dentro do jogo. É puramente entretenimento.</p>
-            <p><b>Sua conta.</b> Você é responsável por manter sua senha em segurança. Pode excluir sua conta e todos os dados associados a qualquer momento, direto no painel de conta.</p>
-            <p><b>Modo multiplayer.</b> Ao jogar com outras pessoas, espera-se conduta respeitosa. Não há moderação em tempo real do chat — use o bom senso.</p>
-            <p><b>Sem garantias.</b> O serviço é fornecido "como está". Não garantimos disponibilidade ininterrupta nem ausência total de erros.</p>
-            <p><b>Mudanças.</b> Estes termos podem ser atualizados conforme o jogo evolui.</p>
-            <p style={{ color: 'var(--muted)', fontSize: 13 }}>Dúvidas: <EmailLink label={CONTACT_EMAIL} style={{ color: 'var(--gold-ink)', textDecoration: 'underline' }} /></p>
-          </div>
-        )}
-
-        {tab === 'privacidade' && (
-          <div style={proseStyle}>
-            <h2 style={h2Style}>Política de Privacidade</h2>
-            <p><b>O que coletamos.</b> Nome de usuário, email e senha (guardada só como hash, nunca em texto puro) ao criar conta; estatísticas de jogo (temporadas, gols, títulos etc.) associadas à sua conta; e o endereço IP das suas requisições, usado só pra limitar tentativas de login e evitar abuso — não pra rastreamento.</p>
-            <p><b>Armazenamento local.</b> O progresso da partida em andamento e o token de login ficam salvos no seu próprio navegador (localStorage), não em nossos servidores.</p>
-            <p><b>Google Analytics.</b> Usamos o Google Analytics pra entender, de forma agregada, como o site é usado (páginas vistas, eventos como criar conta ou completar uma temporada). Não vendemos nem compartilhamos seus dados pessoais com terceiros pra fins de publicidade.</p>
-            <p><b>Seus direitos.</b> Você pode acessar, corrigir ou excluir seus dados a qualquer momento — a exclusão de conta (disponível no painel) apaga permanentemente seu registro do nosso banco de dados.</p>
-            <p><b>Menores de idade.</b> O jogo não é direcionado especificamente a crianças menores de 13 anos.</p>
-            <p style={{ color: 'var(--muted)', fontSize: 13 }}>Dúvidas ou solicitações sobre seus dados: <EmailLink label={CONTACT_EMAIL} style={{ color: 'var(--gold-ink)', textDecoration: 'underline' }} /></p>
-          </div>
-        )}
-
-        {tab === 'contato' && (
-          <div style={proseStyle}>
-            <h2 style={h2Style}>Fala com a <em style={{ color: 'var(--gold-ink)' }}>gente</em></h2>
-            <p>Esse jogo é feito por (e pra) quem ama futebol brasileiro — então toda ideia é bem-vinda:</p>
-            <p><b>Quer que a gente adicione algum time histórico que falta?</b> Manda os 20 atletas completos (titulares + reservas) do elenco que você quer ver no jogo, com posição de cada um — a gente confere e, se entrar, divulga aqui no site quem teve a ideia.</p>
-            <p><b>Tem alguma sugestão, bug pra reportar ou só quer trocar uma ideia?</b> Manda pra gente também — toda sugestão que vira novidade no jogo, o crédito é seu.</p>
-            <p style={{ marginTop: 20 }}>
-              <EmailLink label={CONTACT_EMAIL} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 48, padding: '0 22px', borderRadius: 999, background: 'var(--green)', color: '#fff', fontWeight: 500, textDecoration: 'none', fontSize: 15 }} />
-            </p>
-          </div>
+        {STATIC_PAGE_HTML[tab] && (
+          <div className="prose-html" dangerouslySetInnerHTML={{ __html: STATIC_PAGE_HTML[tab]() }} />
         )}
       </article>
     </ContentShell>

@@ -8,6 +8,7 @@ export const CONTACT_EMAIL = 'leonardoranuci@brasileiraolendario.com.br';
 
 export const INFO_TABS = [
   { id: 'como-jogar', label: 'Como Jogar', icon: '🎮' },
+  { id: 'sobre', label: 'Sobre', icon: 'ℹ️' },
   { id: 'termos', label: 'Termos de Uso', icon: '📜' },
   { id: 'privacidade', label: 'Privacidade', icon: '🔒' },
   { id: 'contato', label: 'Contato', icon: '✉️' },
@@ -16,6 +17,7 @@ export const INFO_TABS = [
 // URL própria de cada aba — path -> id da aba (usado pelo roteamento).
 export const INFO_ROUTES = {
   '/como-jogar': 'como-jogar',
+  '/sobre': 'sobre',
   '/termos-de-uso': 'termos',
   '/privacidade': 'privacidade',
   '/contato': 'contato',
