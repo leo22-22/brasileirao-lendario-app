@@ -7,6 +7,7 @@
 // CLUB_LOGOS/lib/format.js são importados direto, por serem módulos-folha
 // sem dependência de volta pro App.jsx).
 import { useState, useMemo } from 'react';
+import { FOOTER_NAV } from '../content/staticPages.js';
 import { TEAMS } from '../data/teams.js';
 import { CLUB_LOGOS } from '../data/club-logos.js';
 import { hexToRgba, parseTeamLabel } from '../lib/format.js';
@@ -386,12 +387,17 @@ export function HomeLanding({
 
       {/* ── Rodapé ── */}
       <div className="hl-footer">
-        <span>© 2026 Brasileirão Lendário</span>
+        <span>© {new Date().getFullYear()} Brasileirão Lendário</span>
         <div className="hl-fl">
-          {[['como-jogar', 'Como Jogar'], ['termos', 'Termos de Uso'], ['privacidade', 'Política de Privacidade'], ['contato', 'Contato']].map(([id, label]) => (
-            <button key={id} onClick={() => onNavigateInfo(id)}>{label}</button>
+          {/* Links de verdade (o Google segue); dentro do jogo as páginas
+              institucionais e os elencos abrem como camada, sem recarregar. */}
+          {FOOTER_NAV.map(l => (
+            <a key={l.href} href={l.href} onClick={e => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+              if (l.tab) { e.preventDefault(); onNavigateInfo(l.tab); }
+              else if (l.href === '/times') { e.preventDefault(); onNavigateTeams(); }
+            }}>{l.label}</a>
           ))}
-          <button onClick={onNavigateTeams}>Elencos</button>
         </div>
       </div>
     </div>

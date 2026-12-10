@@ -168,9 +168,9 @@
 /* ── Rodapé ──────────────────────────────────────────────────────────── */
 .hl-footer { display: flex; justify-content: space-between; align-items: center; padding: 40px 0 48px; color: var(--hl-muted); font-size: 13.5px; gap: 12px; flex-wrap: wrap; }
 .hl-footer .hl-fl { display: flex; gap: 22px; flex-wrap: wrap; }
-.hl-footer button { background: none; border: none; color: var(--hl-muted); font-size: 13.5px; cursor: pointer; padding: 6px 0; font-family: Inter, sans-serif; }
+.hl-footer button, .hl-footer a { text-decoration: none; background: none; border: none; color: var(--hl-muted); font-size: 13.5px; cursor: pointer; padding: 6px 0; font-family: Inter, sans-serif; }
 @media (hover: hover) {
-  .hl-footer button:hover { color: var(--hl-ink); }
+  .hl-footer button:hover, .hl-footer a:hover { color: var(--hl-ink); }
 }
 
 /* ── Responsivo ──────────────────────────────────────────────────────── */
