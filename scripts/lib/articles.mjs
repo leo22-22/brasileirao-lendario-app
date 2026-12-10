@@ -20,12 +20,26 @@ export function markdownToHtml(md) {
   const out = [];
   let para = [];
   let list = null; // { tag, items }
+  let table = null; // linhas de células
+  const flushTable = () => {
+    if (!table) return;
+    const rows = table.filter(r => !r.every(c => /^:?-{2,}:?$/.test(c)));
+    const [head, ...body] = rows;
+    out.push(`<table><thead><tr>${head.map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.map(r => `<tr>${r.map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+    table = null;
+  };
   const flushPara = () => { if (para.length) { out.push(`<p>${inline(para.join(' '))}</p>`); para = []; } };
   const flushList = () => { if (list) { out.push(`<${list.tag}>${list.items.map(i => `<li>${inline(i)}</li>`).join('')}</${list.tag}>`); list = null; } };
   for (const raw of md.split(/\r?\n/)) {
     const line = raw.trim();
     if (line.startsWith('<!--')) continue;
-    if (!line) { flushPara(); flushList(); continue; }
+    if (!line) { flushPara(); flushList(); flushTable(); continue; }
+    if (line.startsWith('|')) {
+      flushPara(); flushList();
+      (table ||= []).push(line.replace(/^\||\|$/g, '').split('|').map(c => c.trim()));
+      continue;
+    }
+    flushTable();
     let m;
     if ((m = line.match(/^(#{2,3})\s+(.*)$/))) {
       flushPara(); flushList();
@@ -45,7 +59,7 @@ export function markdownToHtml(md) {
       para.push(line);
     }
   }
-  flushPara(); flushList();
+  flushPara(); flushList(); flushTable();
   return out.join('\n        ');
 }
 
