@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { TEAMS } from '../src/data/teams.js';
 import { CLUB_LOGOS } from '../src/data/club-logos.js';
 import { CONTACT_EMAIL, HOW_TO_PLAY_STEPS } from '../src/data/info-content.js';
+import { isAdEligiblePath, adSenseScriptTag } from '../src/content/adsense.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
@@ -365,6 +366,10 @@ function patchHtml(template, { title, description, routePath, robots, ogImage, j
   // bloqueia render) mas aparece como "JavaScript não usado" em qualquer
   // auditoria (Lighthouse etc.) e gasta banda à toa.
   out = out.replace(/<link rel="modulepreload"[^>]*peerjs[^>]*>\s*/i, '');
+  // AdSense: só rota de conteúdo elegível E indexável (ver src/content/adsense.js).
+  if (isAdEligiblePath(routePath) && !/noindex/i.test(robots)) {
+    out = out.replace('</head>', `${adSenseScriptTag()}\n</head>`);
+  }
   if (jsonLdBlocks?.length) {
     const scripts = jsonLdBlocks.map(obj => `<script type="application/ld+json">${JSON.stringify(obj)}</script>`).join('\n');
     out = out.replace('</head>', `${scripts}\n</head>`);

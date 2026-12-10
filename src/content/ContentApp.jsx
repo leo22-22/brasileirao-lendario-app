@@ -9,6 +9,7 @@ import { TEAMS } from '../data/teams.js';
 import { INFO_ROUTES } from '../data/info-content.js';
 import { canonicalPathFor, canonicalTeamsPath, parseTeamsPathname } from '../lib/routes.js';
 import { InfoPage, TeamsIndexPage, TeamDetailPage } from './ContentPages.jsx';
+import { isAdEligiblePath, loadAdSense } from './adsense.js';
 
 function goHome() {
   window.location.href = '/';
@@ -26,6 +27,13 @@ export default function ContentApp() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  // AdSense só em rota de conteúdo elegível (ver adsense.js). Este bundle
+  // nunca é carregado nas telas do jogo, e "Jogar agora" recarrega a página
+  // (goHome), então o script não "vaza" pro draft/partida.
+  useEffect(() => {
+    if (isAdEligiblePath(window.location.pathname)) loadAdSense();
+  }, [infoPage, teamsPage]);
 
   const navigateToInfo = (tab) => {
     window.history.pushState(null, '', canonicalPathFor(tab));
