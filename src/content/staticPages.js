@@ -27,6 +27,7 @@ export const FOOTER_NAV = [
   { href: '/privacidade', label: 'Política de Privacidade', tab: 'privacidade' },
   { href: '/termos-de-uso', label: 'Termos de Uso', tab: 'termos' },
   { href: '/contato', label: 'Contato', tab: 'contato' },
+  { href: '/streamers', label: 'Para streamers', tab: 'streamers' },
 ];
 
 export function footerHtml(year = new Date().getFullYear()) {
@@ -203,7 +204,64 @@ export function comoJogarHtml() {
         <p><a class="pre-cta" href="/">Jogar agora</a></p>`;
 }
 
+// Kit de imprensa para streamers. Os trechos entre colchetes ([VIDEO], [IMG],
+// [EMAIL], [INSTAGRAM], downloads) são marcadores pra trocar pelo material
+// real antes de divulgar a página.
+export function streamersHtml() {
+  return `
+        <h1>Brasileirão Lendário para streamers</h1>
+        <p class="pre-lead">Um simulador de futebol grátis, jogado no navegador, em que você monta um time com craques de mais de duzentos elencos históricos do futebol brasileiro e disputa campeonatos com ele. Cada time sai de um sorteio: um jogador por elenco, uma vaga por vez. Dá pra jogar sozinho, contra amigos numa sala online ou deixar o chat decidir as escolhas.</p>
+
+        <h2>Por que funciona bem em live</h2>
+        <ul>
+          <li><strong>Sorteio na tela:</strong> o draft gira os times e revela um de cada vez. No Modo Streamer dá pra segurar a revelação por 3, 5 ou 10 segundos, pra dar tempo do chat reagir.</li>
+          <li><strong>O chat vota pelo celular:</strong> você abre uma enquete (jogador do draft, formação ou capitão) e quem assiste vota em brasileiraolendario.com.br/s/SEUCODIGO, só com um apelido, sem cadastro. A apuração aparece ao vivo.</li>
+          <li><strong>Overlay pronto pro OBS:</strong> uma fonte de navegador com fundo transparente mostra o link pra votar (com QR code), o placar da partida e a enquete com as barras subindo.</li>
+          <li><strong>Tela limpa:</strong> letras maiores, mais contraste, link da sala fixo num canto e a opção de esconder o nome e o email da sua conta.</li>
+          <li><strong>Partidas curtas ou temporada inteira:</strong> uma Supercopa do dia é um jogo só; o Brasileirão tem 38 rodadas, que você joga uma a uma ou simula direto.</li>
+          <li><strong>Resultado pra postar:</strong> no fim, o jogo gera uma imagem da campanha em 1080×1080 ou 1080×1920 (stories), pronta pra baixar ou compartilhar.</li>
+        </ul>
+        <p>Tudo isso é gratuito e roda no navegador, sem instalar nada. O site não tem anúncio durante as partidas, no overlay nem no Modo Streamer.</p>
+
+        <h2>Comece em 3 passos</h2>
+        <ol>
+          <li><strong>Ligue o Modo Streamer.</strong> No jogo, clique no ícone de microfone no topo da tela (no celular ele fica no menu) ou marque "Modo Streamer" na hora de criar uma sala.</li>
+          <li><strong>Crie o link da live e adicione o overlay.</strong> No painel que aparece no canto, clique em "Criar link da live" e depois em "Copiar link do overlay". No OBS, adicione uma fonte "Navegador" com esse endereço, em 1920×1080. O passo a passo completo está em <a href="/overlay?ajuda=1">como usar o overlay no OBS</a>.</li>
+          <li><strong>Deixe o chat decidir.</strong> Abra uma votação de 15, 30 ou 60 segundos. Quando ela fechar, o resultado fica na tela e você faz a escolha que o chat mandou.</li>
+        </ol>
+        <p><a class="pre-cta" href="/">Abrir o jogo</a></p>
+
+        <h2>Veja como fica</h2>
+        <div class="pk-media pk-video">[VIDEO] Vídeo curto de uma live usando o Modo Streamer (sorteio, votação do chat e overlay).</div>
+        <div class="pk-gallery">
+          <figure class="pk-media">[IMG] Tela do jogo com o Modo Streamer ligado<figcaption>Link da live e QR code fixos no canto da tela.</figcaption></figure>
+          <figure class="pk-media">[IMG] Votação aberta no celular<figcaption>O espectador vota com botões grandes, sem cadastro.</figcaption></figure>
+          <figure class="pk-media">[IMG] Overlay no OBS sobre a partida<figcaption>Placar, enquete e link pra votar com fundo transparente.</figcaption></figure>
+        </div>
+
+        <h2>Logo e artes</h2>
+        <ul>
+          <li>[DOWNLOAD] Logo do Brasileirão Lendário (PNG com fundo transparente)</li>
+          <li>[DOWNLOAD] Logo em versão clara, pra fundo escuro (PNG)</li>
+          <li>[DOWNLOAD] Arte pra thumbnail ou painel da live (1920×1080)</li>
+        </ul>
+        <p>O Brasileirão Lendário é um projeto de fã, sem vínculo com a CBF ou com os clubes. Use o nome e a logo do jogo à vontade nas suas lives e vídeos; os escudos e nomes de clubes pertencem aos próprios clubes.</p>
+
+        <h2>Proposta para criadores</h2>
+        <p>Você não precisa pedir autorização pra jogar o Brasileirão Lendário em live ou em vídeo, monetizado ou não. Se quiser conversar, a ideia é simples:</p>
+        <ul>
+          <li>sugestões de quem transmite entram na lista de prioridades do jogo, principalmente o que facilita a live;</li>
+          <li>se você achar um erro num elenco histórico, a correção entra numa próxima atualização;</li>
+          <li>dá pra combinar a divulgação de lives e vídeos sobre o jogo nas redes do Brasileirão Lendário.</li>
+        </ul>
+        <p>Não existe, por enquanto, programa de pagamento, patrocínio ou afiliados. O jogo é feito por uma pessoa só e se mantém com publicidade nas páginas de conteúdo do site.</p>
+
+        <h2>Contato</h2>
+        <p>Email: [EMAIL] · Instagram: [INSTAGRAM]</p>`;
+}
+
 export const STATIC_PAGE_HTML = {
+  streamers: streamersHtml,
   'como-jogar': comoJogarHtml,
   sobre: sobreHtml,
   privacidade: privacidadeHtml,

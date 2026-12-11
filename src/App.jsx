@@ -12080,6 +12080,12 @@ function RankingPage({ onBack, myUsername, myTeamColor }) {
 // novidades relevante pro jogador (não precisa registrar todo commit interno).
 const WHATS_NEW = [
   {
+    id: '2026-12-modo-streamer',
+    date: 'Dezembro de 2026',
+    title: 'Modo Streamer: o chat vota pelo celular',
+    desc: 'Faz live? Ligue o Modo Streamer no ícone de microfone (no celular, no menu). O link da live fica fixo na tela com QR code, e quem assiste vota pelo celular, só com um apelido, no jogador do draft, na formação e no capitão. Tem overlay transparente pro OBS, suspense no sorteio e opção de esconder seus dados. E o card de resultado agora sai em 1080×1080 e no formato stories. Tudo em brasileiraolendario.com.br/streamers.',
+  },
+  {
     id: '2026-12-modo-livre-rodizio',
     date: 'Dezembro de 2026',
     title: 'Modo Livre: você escolhe os times do sorteio',

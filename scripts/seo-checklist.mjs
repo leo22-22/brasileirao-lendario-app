@@ -104,6 +104,21 @@ const entry = attr(indexHtml, /<script type="module"[^>]*src="\/assets\/([^"]+)"
 for (const f of adBundles) if (!/^ContentApp-/.test(f)) fail(`bundle ${f} contém o AdSense (só o ContentApp pode)`);
 if (/googlesyndication/.test(indexHtml)) fail('dist/index.html (casca do jogo) contém o AdSense');
 
+// Telas de live (Modo Streamer): celular, overlay do OBS e instruções.
+// Bundle próprio (live.html), noindex no header e nunca AdSense.
+const LIVE_ROUTES = ['/s/ABC123', '/overlay/ABC123', '/overlay'];
+for (const r of LIVE_ROUTES) {
+  const res = await fetch(BASE + r);
+  const html = await res.text();
+  gameRows.push({ route: r, status: res.status, ads: /googlesyndication/.test(html) });
+  if (res.status !== 200) fail(`live ${r}: status ${res.status}`);
+  if (!/noindex/i.test(res.headers.get('x-robots-tag') || '')) fail(`live ${r}: sem X-Robots-Tag noindex`);
+  if (/googlesyndication/.test(html)) fail(`live ${r}: carrega AdSense`);
+  if (!/live-main/.test(html)) fail(`live ${r}: não serviu o live.html (bundle leve)`);
+}
+const liveHtml = fs.existsSync(path.join(DIST, 'live.html')) ? fs.readFileSync(path.join(DIST, 'live.html'), 'utf8') : '';
+if (/googlesyndication/.test(liveHtml)) fail('dist/live.html contém o AdSense');
+
 // 3. Outras rotas: 404 de verdade e páginas fora do sitemap
 const EXTRA = ['/sobre/x', '/termos', '/qualquer-coisa', '/times/nao-existe', '/artigos/nao-existe', '/artigos'];
 const extraRows = [];

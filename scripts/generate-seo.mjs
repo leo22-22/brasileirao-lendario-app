@@ -31,7 +31,7 @@ import { TEAMS } from '../src/data/teams.js';
 import { CLUB_LOGOS } from '../src/data/club-logos.js';
 import { HOW_TO_PLAY_STEPS } from '../src/data/info-content.js';
 import { isAdEligiblePath, adSenseScriptTag } from '../src/content/adsense.js';
-import { sobreHtml, privacidadeHtml, termosHtml, contatoHtml, comoJogarHtml, modosListHtml, footerHtml } from '../src/content/staticPages.js';
+import { streamersHtml, sobreHtml, privacidadeHtml, termosHtml, contatoHtml, comoJogarHtml, modosListHtml, footerHtml } from '../src/content/staticPages.js';
 import { teamArticleHtml, teamMetaDescription, auditTeams, parseTeamLabel, teamAvg, escapeHtml } from './lib/team-content.mjs';
 import { loadArticles, formatDatePt } from './lib/articles.mjs';
 
@@ -132,7 +132,7 @@ function homeBody() {
         <ul>
           ${featured.map(t => `<li><a href="/times/${t.id}">${escapeHtml(t.label)}</a></li>`).join('\n          ')}
         </ul>
-        <p><a href="/times">Veja os ${TEAMS.length} elencos →</a> · <a href="/como-jogar">Como jogar →</a> · <a href="/sobre">Sobre o jogo →</a></p>
+        <p><a href="/times">Veja os ${TEAMS.length} elencos →</a> · <a href="/como-jogar">Como jogar →</a> · <a href="/sobre">Sobre o jogo →</a> · <a href="/streamers">Para streamers →</a></p>
       </article>
     </main>`;
 }
@@ -196,13 +196,18 @@ html[data-theme="dark"] .pre a{color:#8FD1A8}
 .pre img{max-width:100%;height:auto}
 .pre .pre-meta{font-size:14px;opacity:.7}
 .pre .pre-cta{display:inline-block;padding:12px 22px;border-radius:999px;background:#0F5132;color:#fff;text-decoration:none;font-weight:500}
+.pre .pre-lead{font-size:18px}
+.pre .pk-media{display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:140px;margin:0 0 12px;padding:16px;border:2px dashed rgba(27,36,32,.25);border-radius:14px;font-family:ui-monospace,monospace;font-size:14px}
+.pre .pk-video{min-height:200px}
+.pre .pk-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.pre .pk-media figcaption{font-family:inherit;opacity:.75}
 .pre-foot{margin-top:48px;padding-top:20px;border-top:1px solid rgba(27,36,32,.14);font-size:14px}
 .pre-foot nav{display:flex;flex-wrap:wrap;gap:4px 18px}
 .pre-foot nav a{display:inline-block;padding:8px 0}
 .pre-foot p{opacity:.6;font-size:13px}
 </style>`;
 
-function patchHtml(template, { title, description, routePath, robots, jsonLdBlocks, bodyHtml, kind = 'page', ogType = 'website' }) {
+function patchHtml(template, { title, description, routePath, robots, jsonLdBlocks, bodyHtml, kind = 'page', ogType = 'website', ogImage = OG_IMAGE }) {
   const url = `${SITE_URL}${routePath}`;
   let out = template;
   out = out.replace(/<title>.*?<\/title>/s, `<title>${escapeHtml(title)}</title>`);
@@ -212,11 +217,11 @@ function patchHtml(template, { title, description, routePath, robots, jsonLdBloc
   out = out.replace(/<meta property="og:type" content="[^"]*"\s*\/>/, `<meta property="og:type" content="${ogType}" />`);
   out = out.replace(/<meta property="og:title" content="[^"]*"\s*\/>/, `<meta property="og:title" content="${escapeHtml(title)}" />`);
   out = out.replace(/<meta property="og:description"[^>]*content="[^"]*"[^>]*\/>/s, `<meta property="og:description" content="${escapeHtml(description)}" />`);
-  out = out.replace(/<meta property="og:image" content="[^"]*"\s*\/>/, `<meta property="og:image" content="${OG_IMAGE}" />`);
+  out = out.replace(/<meta property="og:image" content="[^"]*"\s*\/>/, `<meta property="og:image" content="${ogImage}" />`);
   out = out.replace(/<meta property="og:url" content="[^"]*"\s*\/>/, `<meta property="og:url" content="${url}" />`);
   out = out.replace(/<meta name="twitter:title" content="[^"]*"\s*\/>/, `<meta name="twitter:title" content="${escapeHtml(title)}" />`);
   out = out.replace(/<meta name="twitter:description"[^>]*content="[^"]*"[^>]*\/>/s, `<meta name="twitter:description" content="${escapeHtml(description)}" />`);
-  out = out.replace(/<meta name="twitter:image" content="[^"]*"\s*\/>/, `<meta name="twitter:image" content="${OG_IMAGE}" />`);
+  out = out.replace(/<meta name="twitter:image" content="[^"]*"\s*\/>/, `<meta name="twitter:image" content="${ogImage}" />`);
   // O Vite põe modulepreload do peerjs (multiplayer) em todo HTML; páginas de
   // conteúdo nunca usam, então sai daqui.
   out = out.replace(/<link rel="modulepreload"[^>]*peerjs[^>]*>\s*/i, '');
@@ -284,13 +289,16 @@ function main() {
     { routePath: '/termos-de-uso', crumb: 'Termos de Uso', html: termosHtml(), lastmod: LEGAL_DATE,
       title: 'Termos de Uso — Brasileirão Lendário',
       description: 'Termos de uso do Brasileirão Lendário: jogo gratuito, sem apostas nem dinheiro real, feito por fã e sem vínculo oficial com clubes ou federações.' },
+    { routePath: '/streamers', crumb: 'Para streamers', html: streamersHtml(), lastmod: TODAY, ogImage: `${SITE_URL}/og-streamers.png`,
+      title: 'Brasileirão Lendário para streamers — Modo Streamer, votação do chat e overlay',
+      description: 'Jogue o Brasileirão Lendário na live: o chat vota pelo celular no jogador do draft, na formação e no capitão, com overlay transparente pro OBS e link com QR code.' },
     { routePath: '/contato', crumb: 'Contato', html: contatoHtml(), lastmod: LEGAL_DATE,
       title: 'Contato — Brasileirão Lendário',
       description: 'Fale com o Brasileirão Lendário por e-mail ou Instagram: sugira um time histórico, corrija um elenco ou reporte um bug.' },
   ];
   for (const p of INFO) {
     emit({
-      routePath: p.routePath, title: p.title, description: p.description, robots: INDEX, lastmod: p.lastmod,
+      routePath: p.routePath, title: p.title, description: p.description, robots: INDEX, lastmod: p.lastmod, ogImage: p.ogImage,
       jsonLdBlocks: [crumbs({ name: p.crumb, url: `${SITE_URL}${p.routePath}` })],
       bodyHtml: page(crumbNav({ name: p.crumb }), p.html),
     });

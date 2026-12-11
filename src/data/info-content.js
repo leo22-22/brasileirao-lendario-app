@@ -12,6 +12,7 @@ export const INFO_TABS = [
   { id: 'termos', label: 'Termos de Uso', icon: '📜' },
   { id: 'privacidade', label: 'Privacidade', icon: '🔒' },
   { id: 'contato', label: 'Contato', icon: '✉️' },
+  { id: 'streamers', label: 'Streamers', icon: '🎙️' },
 ];
 
 // URL própria de cada aba — path -> id da aba (usado pelo roteamento).
@@ -21,6 +22,7 @@ export const INFO_ROUTES = {
   '/termos-de-uso': 'termos',
   '/privacidade': 'privacidade',
   '/contato': 'contato',
+  '/streamers': 'streamers',
 };
 
 export const HOW_TO_PLAY_STEPS = [

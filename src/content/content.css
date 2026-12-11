@@ -19,3 +19,10 @@
 .prose-html nav.pre-crumbs a { color: inherit; }
 .prose-html .pre-meta { font-size: 13.5px; color: var(--muted); margin: -8px 0 20px; }
 .prose-html .pre-cta { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--green); color: #fff; font-weight: 500; text-decoration: none; margin-top: 8px; }
+
+/* Kit de imprensa (/streamers): marcadores de vídeo/imagem até entrar o material real. */
+.prose-html .pre-lead { font-size: 18px; }
+.prose-html .pk-media { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-height: 140px; margin: 0 0 12px; padding: 16px; border: 2px dashed var(--line); border-radius: 14px; font-family: var(--font-mono); font-size: 14px; color: var(--muted); }
+.prose-html .pk-video { min-height: 200px; }
+.prose-html .pk-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.prose-html .pk-media figcaption { font-family: var(--font-sans); }

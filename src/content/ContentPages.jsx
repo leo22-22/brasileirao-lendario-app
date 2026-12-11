@@ -90,7 +90,7 @@ export function PrerenderedPage({ html, onHome, onNavigateInfo, onNavigateTeams 
   );
 }
 
-const INFO_ICON = { 'como-jogar': 'info', sobre: 'info', termos: 'list', privacidade: 'lock', contato: 'chat' };
+const INFO_ICON = { 'como-jogar': 'info', sobre: 'info', termos: 'list', privacidade: 'lock', contato: 'chat', streamers: 'mic' };
 
 // Como Jogar, Termos de Uso, Política de Privacidade e Contato — página cheia
 // com URL própria, não um modal solto: dá pra compartilhar/favoritar o link
