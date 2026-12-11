@@ -3,33 +3,16 @@
 // sem nada que dependa de hover). No celular vira uma pílula compacta no
 // rodapé — o modo é pra desktop, mas não pode quebrar o layout se ligado
 // num telefone.
-import { useMemo, useState } from 'react';
-import qrcode from 'qrcode-generator';
+import { useState } from 'react';
 import { Modal, Button, Segmented } from '../ui/index.jsx';
 import { useStreamerPrefs, setStreamerPrefs, REVEAL_DELAYS } from './prefs.js';
 import { LivePanel, useLiveSession } from './LivePanel.jsx';
+import { QrCode } from './QrCode.jsx';
 import './streamer.css';
 import './live.css';
 
 export const SITE_HOST = 'brasileiraolendario.com.br';
 export const shortLink = (code) => `${SITE_HOST}/s/${code}`;
-
-// QR gerado no próprio navegador (sem serviço externo). O conteúdo é sempre
-// uma URL nossa, montada aqui — nada vindo de fora entra no SVG.
-export function QrCode({ text, size = 132 }) {
-  const svg = useMemo(() => {
-    try {
-      const qr = qrcode(0, 'M');
-      qr.addData(text);
-      qr.make();
-      return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
-    } catch {
-      return '';
-    }
-  }, [text]);
-  if (!svg) return null;
-  return <div className="st-qr" style={{ width: size, height: size }} aria-label={`QR code para ${text}`} role="img" dangerouslySetInnerHTML={{ __html: svg }} />;
-}
 
 export function CopyButton({ text, label = 'Copiar link', className }) {
   const [copied, setCopied] = useState(false);

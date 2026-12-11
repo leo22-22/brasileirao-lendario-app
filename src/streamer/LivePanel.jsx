@@ -12,6 +12,12 @@ import { notifyLiveSession } from './scorePublisher.js';
 
 const DURATIONS = [15, 30, 60];
 
+function copyText(text, setFlag) {
+  try {
+    navigator.clipboard?.writeText(text).then(() => { setFlag(true); setTimeout(() => setFlag(false), 1800); }, () => {});
+  } catch { /* sem clipboard */ }
+}
+
 export function useLiveSession(joinCode) {
   const [session, setSession] = useState(() => loadLiveSession());
   const [busy, setBusy] = useState(false);
@@ -41,6 +47,7 @@ export function LivePanel({ live, presets = [], joinCode = null }) {
   const [acting, setActing] = useState(false);
   const [min, setMin] = useState(() => typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px)').matches);
   const recreating = useRef(false);
+  const [overlayCopied, setOverlayCopied] = useState(false);
 
   // Servidor reiniciou (ou a sessão expirou): recria com o MESMO código, pra
   // o link que já está na tela/no chat continuar valendo. A enquete que
@@ -155,6 +162,12 @@ export function LivePanel({ live, presets = [], joinCode = null }) {
         </>
       )}
       {error && <div className="st-panel-err" role="status">{error}</div>}
+      <div className="st-panel-row">
+        <button type="button" className="st-plink" onClick={() => copyText(`https://brasileiraolendario.com.br/overlay/${session.code}`, setOverlayCopied)}>
+          {overlayCopied ? 'Link do overlay copiado!' : 'Copiar link do overlay (OBS)'}
+        </button>
+        <a className="st-plink" href="/overlay?ajuda=1" target="_blank" rel="noopener">Como usar no OBS</a>
+      </div>
       <button type="button" className="st-plink st-plink-end" onClick={() => { if (window.confirm('Encerrar o link da live? Quem estiver na página de votação verá que a live acabou.')) end(); }}>Encerrar link da live</button>
     </div>
   );

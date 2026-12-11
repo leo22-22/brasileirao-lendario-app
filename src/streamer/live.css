@@ -93,3 +93,7 @@ button.pv-btn:disabled { opacity: 0.6; }
 .pv-panel .pv-btn { min-height: 44px; padding: 6px 10px; }
 .pv-panel .pv-label b { font-size: 15px; }
 .pv-panel .pv-num { width: 24px; height: 24px; font-size: 13px; }
+
+/* ---------- QR code (barra do streamer e overlay) ---------- */
+.st-qr { flex-shrink: 0; background: #fff; border-radius: 8px; padding: 4px; box-sizing: border-box; }
+.st-qr svg { display: block; width: 100%; height: 100%; }

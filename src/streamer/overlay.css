@@ -1,0 +1,72 @@
+/* Overlay do OBS: fundo 100% transparente, sem rolagem, nada interativo.
+   A classe ov-html é posta no <html> pelo live.html antes do CSS carregar
+   (evita um flash de fundo creme do tokens.css na fonte do OBS). */
+html.ov-html, html.ov-html body {
+  background: transparent !important;
+  margin: 0;
+  overflow: hidden;
+  scrollbar-width: none;
+}
+html.ov-html ::-webkit-scrollbar { display: none; }
+
+/* A página de instruções (/overlay sem código ou ?ajuda=1) é normal. */
+html.ov-help, html.ov-help body { background: #0F1F17 !important; overflow: auto; }
+
+.ov {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  color: #FBF9F4;
+  font-family: var(--font-sans, Inter, system-ui, sans-serif);
+}
+/* ?escala=: cada bloco cresce a partir do seu canto (um zoom no container
+   de tela cheia empurraria os blocos da direita/de baixo pra fora do quadro). */
+.ov > * { zoom: var(--ov-scale, 1); }
+.ov-card {
+  position: absolute;
+  background: rgba(15, 31, 23, 0.92);
+  border: 2px solid #C29A45;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  padding: 14px 18px;
+}
+
+/* placar: topo à esquerda */
+.ov-score { top: 24px; left: 24px; width: 420px; }
+.sv-overlay .sv-team { font-size: 18px; }
+.sv-overlay .sv-goals { font-size: 42px; }
+.sv-overlay .sv-min { font-size: 15px; }
+
+/* enquete: lateral direita */
+.ov-side { position: absolute; top: 24px; right: 24px; width: 440px; }
+.ov-side .ov-card { position: static; }
+.pv-overlay .pv-q { font-size: 24px; }
+.pv-overlay .pv-btn { min-height: 54px; }
+.pv-overlay .pv-label b { font-size: 18px; }
+.pv-overlay .pv-foot { font-size: 15px; }
+.ov-ended-k { font-family: var(--font-mono, monospace); font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: #E3C98A; }
+.ov-ended-q { font-family: var(--font-serif, Georgia, serif); font-size: 20px; margin-top: 4px; }
+
+/* link pra votar: embaixo à esquerda */
+.ov-join { left: 24px; bottom: 24px; display: flex; align-items: center; gap: 16px; }
+.ov-join-txt { display: flex; flex-direction: column; gap: 4px; }
+.ov-join-k { font-family: var(--font-mono, monospace); font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: #E3C98A; }
+.ov-join strong { font-size: 24px; font-weight: 800; }
+
+/* ---------- Instruções ---------- */
+.ovh {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 32px 18px 48px;
+  color: #FBF9F4;
+  font-family: var(--font-sans, Inter, system-ui, sans-serif);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.ovh h1 { font-family: var(--font-serif, Georgia, serif); font-weight: 500; font-size: 32px; line-height: 1.15; margin: 0 0 12px; }
+.ovh h2 { font-family: var(--font-serif, Georgia, serif); font-weight: 500; font-size: 22px; margin: 28px 0 8px; }
+.ovh li { margin: 6px 0; }
+.ovh code { font-family: var(--font-mono, monospace); font-size: 14px; background: rgba(255, 255, 255, 0.1); padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; }
+.ovh a { color: #E3C98A; }
