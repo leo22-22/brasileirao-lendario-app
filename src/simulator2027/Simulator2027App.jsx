@@ -666,6 +666,8 @@ export function Simulator2027App({ onExit, currentUser, onUser }) {
                 title: `Campeão: ${nameOf(champ.id)}`,
                 subtitle: 'Meu Brasileirão 2027, simulado jogo a jogo',
                 teamLabel: nameOf(champ.id), teamLogo: teamById[champ.id]?.clubLogo, teamColor: teamById[champ.id]?.color,
+                ...(topScorer ? { topScorer: { label: topScorerTitle, text: topScorerText } } : {}),
+                goals: { for: champ.gp, against: champ.gc },
                 stats: [
                   { label: 'Pontos', value: champ.pts },
                   { label: 'Vitórias', value: champ.v },

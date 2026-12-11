@@ -14344,6 +14344,14 @@ function Results({ leagueTable, myTeamId, myTeamColor, myTeamBadge, myTeamLogo, 
   // Campanha completa (todas as partidas do usuario nesta temporada/copa, na ordem) —
   // usada tanto na tela de resultado quanto no card compartilhavel.
   const myLabel = leagueTeams?.find(t => t.id === myTeamId)?.label || 'Meu Time';
+  // Card de resultado: artilheiro do SEU time e gols pró/contra da campanha.
+  const myTopScorer = (resultBoards.goals || []).filter(g => g.teamId === myTeamId && g.v > 0).sort((a, b) => b.v - a.v)[0];
+  const shareTopScorer = myTopScorer ? { label: 'Artilheiro do seu time', text: `${myTopScorer.name} · ${myTopScorer.v} ${myTopScorer.v === 1 ? 'gol' : 'gols'}` } : null;
+  const shareGoals = (matchHistory || []).filter(m => m.gameMode === gameMode).reduce((acc, m) => {
+    const home = m.homeLabel === myLabel;
+    acc.for += (home ? m.hg : m.ag) || 0; acc.against += (home ? m.ag : m.hg) || 0;
+    return acc;
+  }, { for: 0, against: 0 });
   const campaignLines = (matchHistory || [])
     .filter(m => m.gameMode === gameMode)
     .map(m => {
@@ -14442,6 +14450,7 @@ function Results({ leagueTable, myTeamId, myTeamColor, myTeamBadge, myTeamLogo, 
             title: userWon ? 'Campeão!' : wasRunnerUp ? 'Vice-campeão' : 'Eliminado',
             subtitle: userWon ? 'Conquistou a Copa do Brasil' : wasRunnerUp ? 'Chegou à final da Copa do Brasil' : `Caiu ${eliminationRoundName ? `nas ${eliminationRoundName}`.replace('nas Final', 'na Final').replace('nas Semifinal', 'na Semifinal') : 'na Copa do Brasil'}`,
             teamLabel: myLabel, teamLogo: myTeamLogo, teamColor: myTeamColor,
+            topScorer: shareTopScorer, goals: shareGoals,
             stats: [
               { label: 'Jogos', value: campaignLines.length },
               { label: 'Vitórias', value: campaignLines.filter(l => l.result === 'v').length },
@@ -14583,6 +14592,7 @@ function Results({ leagueTable, myTeamId, myTeamColor, myTeamBadge, myTeamLogo, 
           title: isChampion ? 'Campeão!' : `${pos}º lugar`,
           subtitle: divisionMove === 'promoted' ? `Subiu para a Série A` : divisionMove === 'relegated' ? 'Caiu para a Série B' : isChampion ? `Campeão com ${myRow.pts ?? 0} pontos` : `Campeão: ${champion?.label ?? '-'}`,
           teamLabel: myLabel, teamLogo: myTeamLogo, teamColor: myTeamColor,
+          topScorer: shareTopScorer, goals: shareGoals,
           stats: [
             { label: 'Pontos', value: myRow.pts ?? 0 },
             { label: 'Vitórias', value: myRow.v ?? 0 },
