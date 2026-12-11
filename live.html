@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!-- Telas de live: /s/CODIGO (voto no celular) e /overlay/CODIGO (OBS).
+       Bundle próprio e leve (só React + src/streamer), sem o jogo. -->
+  <title>Votação da live · Brasileirão Lendário</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0F1F17" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <script>
+    // Overlay do OBS não conta como visita (recarrega sozinho o tempo todo).
+    if (location.pathname.indexOf('/overlay') !== 0) {
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-H2LPV4PC73';
+      document.head.appendChild(s);
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { dataLayer.push(arguments); };
+      gtag('js', new Date());
+      gtag('config', 'G-H2LPV4PC73');
+    } else {
+      document.documentElement.classList.add('ov-html');
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+</head>
+
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/streamer/live-main.jsx"></script>
+</body>
+
+</html>

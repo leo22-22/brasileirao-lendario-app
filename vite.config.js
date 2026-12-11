@@ -19,6 +19,13 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
+      // live.html: telas de live (/s/CODIGO no celular, /overlay/CODIGO no
+      // OBS) com bundle próprio e leve, sem o jogo — o server/site.ts serve
+      // esse HTML nessas rotas.
+      input: {
+        main: 'index.html',
+        live: 'live.html',
+      },
       output: {
         // Separa o React (usado por TODAS as entradas — jogo e páginas de
         // conteúdo) do resto, pra reaproveitar cache entre deploys. peerjs

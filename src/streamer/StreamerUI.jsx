@@ -7,7 +7,9 @@ import { useMemo, useState } from 'react';
 import qrcode from 'qrcode-generator';
 import { Modal, Button, Segmented } from '../ui/index.jsx';
 import { useStreamerPrefs, setStreamerPrefs, REVEAL_DELAYS } from './prefs.js';
+import { LivePanel, useLiveSession } from './LivePanel.jsx';
 import './streamer.css';
+import './live.css';
 
 export const SITE_HOST = 'brasileiraolendario.com.br';
 export const shortLink = (code) => `${SITE_HOST}/s/${code}`;
@@ -55,13 +57,25 @@ export function StreamerBar({ code, title = 'Entre', children }) {
             <strong className="st-join-url">{link}</strong>
             <CopyButton text={`https://${link}`} />
           </div>
-          <QrCode text={`https://${link}`} />
+          <QrCode text={`https://${link}`} size={112} />
         </div>
-      ) : (
+      ) : !children && (
         <div className="st-join st-join-empty">Modo Streamer ligado</div>
       )}
       {children}
     </aside>
+  );
+}
+
+// Barra + painel de votação. O link da barra é o da live (/s/CODIGO); quando
+// o streamer está numa sala de multiplayer a live usa o mesmo código da sala,
+// e o celular mostra também "entrar na sala pra jogar".
+export function StreamerDock({ presets, joinCode }) {
+  const live = useLiveSession(joinCode);
+  return (
+    <StreamerBar code={live.session?.code || null}>
+      <LivePanel live={live} presets={presets} joinCode={joinCode} />
+    </StreamerBar>
   );
 }
 

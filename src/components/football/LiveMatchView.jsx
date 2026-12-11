@@ -5,6 +5,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../ui/index.jsx';
 import './liveMatch.css';
+import { publishScore } from '../../streamer/scorePublisher.js';
+
+// Cor do time pro overlay da live (só hex #RRGGBB; o servidor valida).
+const hexOf = (side) => [side?.color, side?.raw?.colors?.p, side?.raw?.color].find(c => typeof c === 'string' && /^#[0-9A-Fa-f]{6}$/.test(c));
 
 // Texto principal / secundário de cada lance (mesmas regras de antes).
 export function eventMainText(ev) {
@@ -146,6 +150,17 @@ export function LiveScoreboard({ eyebrow, badges, status, home, away, score, min
   const toast = useSubToasts(events, status);
   const teamName = (id) => (id === home.id ? home.name : away.name);
   const showSubs = status !== 'pre';
+  // Modo Streamer: manda o placar pro overlay/celular (não faz nada fora dele).
+  useEffect(() => {
+    if (!home?.name || !away?.name || !score) return;
+    publishScore({
+      home: { name: String(home.name).slice(0, 40), goals: score.home | 0, ...(hexOf(home) ? { color: hexOf(home) } : {}) },
+      away: { name: String(away.name).slice(0, 40), goals: score.away | 0, ...(hexOf(away) ? { color: hexOf(away) } : {}) },
+      minute: Math.max(0, Math.min(130, Number(minute) | 0)),
+      status: ['pre', 'live', 'paused', 'done'].includes(status) ? status : 'live',
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [home?.name, away?.name, score?.home, score?.away, minute, status]);
   const announce = status === 'done' ? `Fim de jogo: ${home.name} ${score.home} × ${score.away} ${away.name}`
     : lastEv?.type === 'substitution' ? `Substituição no ${teamName(lastEv.teamId)} aos ${lastEv.minute}': sai ${lastEv.playerOut}, entra ${lastEv.playerIn}`
     : lastGoal ? `Gol aos ${lastGoal.minute}': ${lastGoal.scorer}. ${home.name} ${lastGoal.homeScore} × ${lastGoal.awayScore} ${away.name}` : '';

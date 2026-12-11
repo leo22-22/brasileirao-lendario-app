@@ -33,7 +33,7 @@ import { SquadReadyScreen } from './game/SquadReadyScreen.jsx';
 import { LeagueHeader } from './game/league/LeagueHeader.jsx';
 import { AppHeader, HeaderMenu } from './ui/AppHeader.jsx';
 import { getStreamerPrefs, useStreamerPrefs, setStreamerPrefs } from './streamer/prefs.js';
-import { StreamerBar, StreamerSettingsModal } from './streamer/StreamerUI.jsx';
+import { StreamerDock, StreamerSettingsModal } from './streamer/StreamerUI.jsx';
 import { ClubCrest } from './components/football/ClubCrest.jsx';
 import { PitchSurface } from './components/football/Pitch.jsx';
 import { FlowStepper } from './components/football/FlowStepper.jsx';
@@ -3517,11 +3517,13 @@ export default function App() {
     // Modo Streamer: suspense — o sorteio continua girando (mais devagar)
     // até completar o atraso escolhido, e só então revela o time.
     const sp = getStreamerPrefs();
-    const revealAt = Date.now() + (sp.enabled ? sp.revealDelay * 1000 : 0);
+    const extraMs = sp.enabled ? sp.revealDelay * 1000 : 0;
+    let revealAt = null; // marcado quando o giro normal termina
     let step = 0;
     const tick = () => {
       step++;
       setRollingPreview(shuffle2(spinPool)[0]);
+      if (step === totalSteps) revealAt = Date.now() + extraMs;
       if (step >= totalSteps && Date.now() < revealAt) {
         timerRef.current = setTimeout(tick, 260);
       } else if (step >= totalSteps) {
@@ -4632,6 +4634,31 @@ export default function App() {
     return rolledTeam.players.every(p => eligibleSlotsForPlayer(p).length === 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rolledTeam, isRolling, repositioningSlot, remainingSlots, pickedPlayerNames, formationPosSet]);
+
+  // Modo Streamer: enquetes prontas pro chat votar. O streamer aplica o
+  // vencedor na mão (a enquete não mexe no jogo). Calculado só com o modo
+  // ligado — é barato, mas não precisa rodar pra quem não faz live.
+  const streamerPresets = !streamerPrefs.enabled ? [] : (() => {
+    const fmtPos = (p) => `${(p.pos || []).join('/')} · ${p.ovr}`;
+    const draftOpts = (() => {
+      if (phase !== 'draft' || !rolledTeam || isRolling) return null;
+      const fits = rolledTeam.players.filter(p => eligibleSlotsForPlayer(p).length > 0);
+      const starters = fits.filter(p => eligibleSlotsForPlayer(p).some(s => !s.isBench));
+      const pool = (starters.length >= 2 ? starters : fits).slice().sort((a, b) => b.ovr - a.ovr).slice(0, 3);
+      return pool.map(p => ({ label: p.name, sub: fmtPos(p) }));
+    })();
+    const starters = pitchSlots.filter(s => !s.isBench && pitch[s.key]).map(s => pitch[s.key]);
+    const captainOpts = starters.length >= 2
+      ? starters.slice().sort((a, b) => b.ovr - a.ovr).slice(0, 4).map(p => ({ label: p.name, sub: fmtPos(p) }))
+      : null;
+    const formationOpts = ['4-3-3-ofensivo', '4-4-2-linha', '3-5-2-equilibrio', '4-2-3-1-classico']
+      .filter(k => FORMATIONS[k]).map(k => ({ label: FORMATIONS[k].label }));
+    return [
+      { kind: 'draft', label: 'Qual jogador do draft?', question: `Quem eu pego do ${parseTeamLabel(rolledTeam?.label || '').baseName || 'time sorteado'}?`, options: draftOpts, hint: 'Durante o draft, com um time sorteado' },
+      { kind: 'formation', label: 'Qual formação?', question: 'Qual formação eu uso?', options: formationOpts },
+      { kind: 'captain', label: 'Quem é o capitão?', question: 'Quem vai ser o capitão?', options: captainOpts, hint: 'Depois de escalar os titulares' },
+    ];
+  })();
 
   const skipTeam = () => {
     if (!rolledTeam) return;
@@ -7994,7 +8021,7 @@ export default function App() {
         />
       )}
       {showStreamerSettings && <StreamerSettingsModal onClose={() => setShowStreamerSettings(false)} />}
-      {streamerPrefs.enabled && <StreamerBar code={multiPhase === 'room' && roomCode ? roomCode : null} />}
+      {streamerPrefs.enabled && <StreamerDock presets={streamerPresets} joinCode={multiPhase === 'room' && roomCode ? roomCode : null} />}
       {showAccountPanel && currentUser && (
         <AccountPanel
           user={currentUser}

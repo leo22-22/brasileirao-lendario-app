@@ -20,10 +20,11 @@ import { applyToDocument } from './streamer/prefs.js'
 // do JS decidir qual bundle interativo carregar.
 const pathname = window.location.pathname
 applyToDocument()
-// Link curto de live: /s/ABC123. Por enquanto leva direto pra entrar na sala
-// (a tela de votação do celular usa esse mesmo endereço).
-const shortJoin = /^\/s\/([A-Za-z0-9]{6})\/?$/.exec(pathname)
-if (shortJoin) window.location.replace(`/?join=${shortJoin[1].toUpperCase()}`)
+// Telas de live (/s/CODIGO e /overlay/CODIGO). Em produção o servidor manda
+// live.html (bundle próprio) e este arquivo nem roda; aqui é só pro `vite`
+// em desenvolvimento, que responde index.html pra qualquer rota.
+const isLiveRoute = /^\/(s|overlay)(\/|$)/.test(pathname)
+if (isLiveRoute) import('./streamer/live-main.jsx')
 const isKnownTeamPage = pathname.startsWith('/times/') && TEAMS.some(t => t.id === pathname.slice('/times/'.length))
 // Páginas cujo texto existe SÓ no HTML pré-renderizado (artigos, 404 e o
 // conteúdo editorial das páginas de elenco): o servidor marca o tipo em
@@ -39,18 +40,16 @@ if (preEl) {
 }
 const isContentRoute = pathname === '/times' || isKnownTeamPage || !!INFO_ROUTES[pathname] || ['404', 'article', 'articles'].includes(preKind)
 
-const root = ReactDOM.createRoot(document.getElementById('root'))
-
 const mount = (Component) => {
-  root.render(
+  ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
       <Component />
     </React.StrictMode>,
   )
 }
 
-if (shortJoin) {
-  // redirecionando — não monta nada
+if (isLiveRoute) {
+  // live-main.jsx monta a própria tela
 } else if (isContentRoute) {
   import('./content/ContentApp.jsx').then(m => mount(m.default))
 } else {

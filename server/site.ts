@@ -35,7 +35,8 @@ export function mountSite(app: express.Express, distPath: string) {
     // de uso, sem conteúdo pra busca: o app trata, e nunca entram no índice.
     if (LIVE_ROUTE.test(cleanPath)) {
       res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-      return res.sendFile(path.join(distPath, 'index.html'));
+      const liveHtml = path.join(distPath, 'live.html'); // bundle leve, sem o jogo
+      return res.sendFile(fs.existsSync(liveHtml) ? liveHtml : path.join(distPath, 'index.html'));
     }
     const notFound = path.join(prerenderDir, '404.html');
     res.status(404);

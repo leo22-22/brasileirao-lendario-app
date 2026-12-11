@@ -88,6 +88,43 @@ html[data-streamer-private] .st-hide-private { display: none !important; }
   .st-copy { margin-top: 0; padding: 6px 10px; }
 }
 
+/* ---------- Painel de votação (dentro da barra) ---------- */
+.st-panel {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 12px 14px; border-radius: 14px;
+  background: #0F1F17; color: #FBF9F4;
+  border: 2px solid rgba(194, 154, 69, 0.6);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  max-height: min(58vh, 480px); overflow-y: auto;
+  font-family: var(--font-sans, system-ui);
+}
+.st-panel-min { padding: 6px; }
+.st-panel-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.st-panel-title { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #E3C98A; }
+.st-panel-p { margin: 0; font-size: 14px; line-height: 1.45; color: rgba(251, 249, 244, 0.88); }
+.st-panel-err { font-size: 13px; background: #E3C98A; color: #0F1F17; border-radius: 8px; padding: 6px 10px; font-weight: 600; }
+.st-panel-actions { display: flex; gap: 8px; }
+.st-pbtn {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  width: 100%; padding: 9px 12px; border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.08);
+  color: #FBF9F4; font: 700 14px var(--font-sans, system-ui); text-align: left; cursor: pointer;
+}
+.st-pbtn small { font-weight: 500; font-size: 12px; color: rgba(251, 249, 244, 0.7); }
+.st-pbtn:disabled { opacity: 0.55; cursor: default; }
+.st-pbtn-gold { background: #C29A45; border-color: #C29A45; color: #0F1F17; align-items: center; text-align: center; }
+.st-presets { display: flex; flex-direction: column; gap: 6px; }
+.st-dur { display: flex; gap: 6px; }
+.st-dur button { flex: 1; padding: 6px 0; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.3); background: transparent; color: #FBF9F4; font: 700 13px var(--font-mono); cursor: pointer; }
+.st-dur button.on { background: #E3C98A; border-color: #E3C98A; color: #0F1F17; }
+.st-plink { align-self: flex-start; background: none; border: 0; color: rgba(251, 249, 244, 0.75); font: 600 12px var(--font-sans, system-ui); text-decoration: underline; cursor: pointer; padding: 4px; }
+.st-plink-end { align-self: flex-end; }
+@media (max-width: 640px) {
+  .st-panel { max-height: 55vh; }
+  .st-panel-min { align-self: flex-end; }
+  .st-panel-min .st-pbtn { width: auto; }
+}
+
 /* ---------- Modal de opções ---------- */
 .st-row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.45; cursor: pointer; }
 .st-row input[type="checkbox"] { width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0; }

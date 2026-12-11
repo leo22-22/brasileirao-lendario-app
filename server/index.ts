@@ -8,6 +8,7 @@ import authRoutes from './routes/auth.js';
 import meRoutes from './routes/me.js';
 import leaderboardRoutes from './routes/leaderboard.js';
 import roomsRoutes from './routes/rooms.js';
+import liveRoutes, { liveBodyErrors } from './routes/live.js';
 import turnRoutes from './routes/turn.js';
 import notifyRoutes from './routes/notify.js';
 import adminRoutes from './routes/admin.js';
@@ -42,6 +43,10 @@ app.use(helmet({
 // deixa restringir em produção se quiser (ex.: bloquear scraping de outro
 // domínio); sem a env var, mantém aberto (comportamento de sempre/dev).
 app.use(cors(process.env.ALLOWED_ORIGIN ? { origin: process.env.ALLOWED_ORIGIN } : undefined));
+// Live do Modo Streamer (enquete + placar), em memória: montada ANTES do
+// parser global pra ter o seu próprio limite de corpo (payloads pequenos).
+// Rate limit do voto fica dentro do router. Ver routes/live.ts.
+app.use('/api/live', express.json({ limit: '4kb' }), liveRoutes, liveBodyErrors);
 app.use(express.json({ limit: '2mb' }));
 
 // Limitador simples em memória (sem dependência nova) — protege login/
