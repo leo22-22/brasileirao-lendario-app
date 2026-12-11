@@ -1,0 +1,95 @@
+/* Modo Streamer — ligado por html[data-streamer="1"] (src/streamer/prefs.js).
+   Pensado pra captura 16:9 no OBS: letra maior, contraste alto e nada que
+   só apareça no hover (o espectador não vê o mouse do streamer). */
+
+/* Contraste: texto secundário mais escuro, bordas mais visíveis. */
+html[data-streamer] {
+  --muted: #3f4a43;
+  --ink-2: #1f2b24;
+  --line: #c9bfa6;
+}
+html[data-streamer][data-theme="dark"] {
+  --muted: #c3cec7;
+  --ink-2: #e4ebe6;
+  --line: #4b6155;
+}
+html[data-streamer] .on-dark {
+  --muted: rgba(251, 249, 244, 0.86);
+  --ink-2: rgba(251, 249, 244, 0.95);
+}
+
+/* Letra maior só em tela larga (desktop/OBS). No celular o layout fica como
+   está — o modo não pode quebrar a tela pequena. */
+@media (min-width: 1100px) {
+  html[data-streamer] #root { zoom: 1.12; }
+}
+
+/* Nada some/aparece no hover: tira o "levanta no hover" e deixa estados
+   estáveis (o que está na tela é o que a live vê). */
+html[data-streamer] .ui-btn:not(:disabled):hover { transform: none; }
+
+/* Esconder dados pessoais: iniciais da conta viram um ícone neutro. */
+html[data-streamer-private] .st-personal { font-size: 0 !important; }
+html[data-streamer-private] .st-personal::after { content: '●'; font-size: 12px; }
+html[data-streamer-private] .st-hide-private { display: none !important; }
+
+/* ---------- Barra fixa com o link da sala ---------- */
+.st-bar {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: var(--z-sheet, 900);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: min(460px, calc(100vw - 32px));
+  pointer-events: none; /* não bloqueia o jogo; só os controles recebem clique */
+}
+.st-bar > * { pointer-events: auto; }
+.st-join {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #0F1F17;
+  color: #FBF9F4;
+  border: 2px solid #C29A45;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.st-join-empty { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; padding: 8px 12px; }
+.st-join-txt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.st-join-k { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #E3C98A; }
+.st-join-url { font-size: 20px; line-height: 1.2; word-break: break-all; font-weight: 800; }
+.st-copy {
+  align-self: flex-start;
+  margin-top: 4px;
+  font: 700 13px var(--font-sans, system-ui);
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 0;
+  background: #C29A45;
+  color: #0F1F17;
+  cursor: pointer;
+}
+.st-qr { flex-shrink: 0; background: #fff; border-radius: 8px; padding: 4px; box-sizing: border-box; }
+.st-qr svg { display: block; width: 100%; height: 100%; }
+
+/* Celular: pílula compacta no rodapé, sem QR (quem está no celular já está
+   no link) e sem cobrir a tela. */
+@media (max-width: 640px) {
+  .st-bar { left: 8px; right: 8px; bottom: 8px; max-width: none; }
+  .st-bar-idle { left: auto; }
+  .st-join-empty { font-size: 10px; padding: 6px 10px; }
+  .st-join { padding: 8px 10px; gap: 8px; }
+  .st-qr { display: none; }
+  .st-join-txt { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .st-join-url { font-size: 14px; }
+  .st-copy { margin-top: 0; padding: 6px 10px; }
+}
+
+/* ---------- Modal de opções ---------- */
+.st-row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.45; cursor: pointer; }
+.st-row input[type="checkbox"] { width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0; }
+.st-row small { color: var(--muted); font-size: 13px; }
+.st-row-col { flex-direction: column; cursor: default; }

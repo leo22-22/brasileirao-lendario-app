@@ -32,6 +32,8 @@ import { CustomFormationModal } from './game/CustomFormationModal.jsx';
 import { SquadReadyScreen } from './game/SquadReadyScreen.jsx';
 import { LeagueHeader } from './game/league/LeagueHeader.jsx';
 import { AppHeader, HeaderMenu } from './ui/AppHeader.jsx';
+import { getStreamerPrefs, useStreamerPrefs, setStreamerPrefs } from './streamer/prefs.js';
+import { StreamerBar, StreamerSettingsModal } from './streamer/StreamerUI.jsx';
 import { ClubCrest } from './components/football/ClubCrest.jsx';
 import { PitchSurface } from './components/football/Pitch.jsx';
 import { FlowStepper } from './components/football/FlowStepper.jsx';
@@ -2891,6 +2893,8 @@ export default function App() {
   // temporada pra quem jogou como convidado.
   const openAccountModal = (mode = 'choice') => { setAccountModalMode(mode); setShowAccountModal(true); };
   const [showAccountPanel, setShowAccountPanel] = useState(false);
+  const streamerPrefs = useStreamerPrefs();
+  const [showStreamerSettings, setShowStreamerSettings] = useState(false);
 
   // Prompt de instalação como PWA — o navegador dispara `beforeinstallprompt`
   // só quando já acha o site "instalável" (manifest + service worker ok) e a
@@ -3510,11 +3514,17 @@ export default function App() {
     setSelectedPlayer(null);
     const spinPool = pool.length > 0 ? pool : TEAMS;
     const totalSteps = 18;
+    // Modo Streamer: suspense — o sorteio continua girando (mais devagar)
+    // até completar o atraso escolhido, e só então revela o time.
+    const sp = getStreamerPrefs();
+    const revealAt = Date.now() + (sp.enabled ? sp.revealDelay * 1000 : 0);
     let step = 0;
     const tick = () => {
       step++;
       setRollingPreview(shuffle2(spinPool)[0]);
-      if (step >= totalSteps) {
+      if (step >= totalSteps && Date.now() < revealAt) {
+        timerRef.current = setTimeout(tick, 260);
+      } else if (step >= totalSteps) {
         setRollingPreview(null);
         setIsRolling(false);
         setRolledTeam(finalTeam);
@@ -7404,6 +7414,9 @@ export default function App() {
             <button type="button" onClick={toggleGoalAudioMuted} title={goalAudioMuted ? 'Áudio de gol desativado — clique pra reativar' : 'Desativar áudio de gol'} aria-label={goalAudioMuted ? 'Ativar áudio de gol' : 'Desativar áudio de gol'} className="ui-hbtn ui-hbtn-icon ui-hide-mobile" aria-pressed={!goalAudioMuted}>
               <Icon name={goalAudioMuted ? 'mute' : 'sound'} size={17} />
             </button>
+            <button type="button" onClick={() => setShowStreamerSettings(true)} title={streamerPrefs.enabled ? 'Modo Streamer (ligado)' : 'Modo Streamer'} aria-label="Modo Streamer" aria-pressed={streamerPrefs.enabled} className="ui-hbtn ui-hbtn-icon ui-hide-mobile" style={streamerPrefs.enabled ? { color: 'var(--danger)', borderColor: 'var(--danger)' } : undefined}>
+              <Icon name="mic" size={17} />
+            </button>
             <button type="button" onClick={navigateToRanking} title="Ranking global" aria-label="Ranking global" className="ui-hbtn ui-hbtn-icon ui-hide-mobile">
               <Icon name="ranking" size={17} />
             </button>
@@ -7412,7 +7425,7 @@ export default function App() {
               {unseenNewsCount > 0 && <span className="ui-unread-dot" aria-hidden="true" />}
             </button>
             {currentUser ? (
-              <button type="button" onClick={() => setShowAccountPanel(true)} className="ui-avatar" title={`Minha conta · ${currentUser.username}`} aria-label={`Minha conta (${currentUser.username})`}>
+              <button type="button" onClick={() => setShowAccountPanel(true)} className="ui-avatar st-personal" title={`Minha conta · ${currentUser.username}`} aria-label={`Minha conta (${currentUser.username})`}>
                 {initialsOf(currentUser.username)}
               </button>
             ) : (
@@ -7426,6 +7439,7 @@ export default function App() {
                 ...(phase === 'intro' && !multiPhase && !careerOpen && hasCareerSaveFlag && !CAREER_MODE_LOCKED ? [{ icon: 'money', label: 'Continuar carreira', onClick: openCareer }] : []),
                 ...(dailyChallenge && !dailyChallengeAlreadyPlayed ? [{ icon: 'trophy', label: 'Supercopa do dia', onClick: () => { if (careerOpen) setCareerOpen(false); setShowDailyChallenge(true); } }] : []),
                 { icon: 'ranking', label: 'Ranking', onClick: navigateToRanking },
+                { icon: 'mic', label: streamerPrefs.enabled ? 'Modo Streamer (ligado)' : 'Modo Streamer', onClick: () => setShowStreamerSettings(true) },
                 { icon: 'bell', label: unseenNewsCount > 0 ? `Novidades (${unseenNewsCount > 9 ? '9+' : unseenNewsCount})` : 'Novidades', onClick: openNews },
                 { icon: goalAudioMuted ? 'mute' : 'sound', label: goalAudioMuted ? 'Ativar áudio de gol' : 'Desativar áudio de gol', onClick: toggleGoalAudioMuted },
                 { icon: appShareCopied ? 'check' : 'share', label: appShareCopied ? 'Link copiado' : 'Compartilhar o jogo', onClick: shareApp },
@@ -7979,6 +7993,8 @@ export default function App() {
           onClose={() => setShowAccountModal(false)}
         />
       )}
+      {showStreamerSettings && <StreamerSettingsModal onClose={() => setShowStreamerSettings(false)} />}
+      {streamerPrefs.enabled && <StreamerBar code={multiPhase === 'room' && roomCode ? roomCode : null} />}
       {showAccountPanel && currentUser && (
         <AccountPanel
           user={currentUser}
@@ -8254,7 +8270,7 @@ function AccountPanel({ user, onUpdateFields, onClose, onLogout, onDeleteAccount
       <div style={{ width: '100%', maxWidth: 460, background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 16, padding: 28, position: 'relative', maxHeight: '90vh', overflowY: 'auto' }}>
         <button onClick={onClose} aria-label="Fechar" className="tap-target-sm" style={{ position: 'absolute', top: 14, right: 14, background: 'none', border: 'none', color: 'var(--muted)', fontSize: 18, cursor: 'pointer', padding: 6, lineHeight: 1 }}><Icon name="close" size={18} /></button>
         <div style={{ fontFamily: 'var(--font-serif)', fontSize: 20, fontWeight: 700, marginBottom: 4 }}>{user.username}</div>
-        <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 20 }}>{user.email}</div>
+        <div className="st-hide-private" style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 20 }}>{user.email}</div>
 
         <div style={styles.teamEditSection}>
           <div style={styles.teamEditLabel}>Usuário, email e senha</div>
@@ -9559,6 +9575,17 @@ function ClubHistoryModal({ user, myTeamLogo, myTeamBadge, myTeamColor, onClose,
 // ============================================================
 // TELAS MULTIPLAYER
 // ============================================================
+// Liga o Modo Streamer na hora de criar a sala (mesma preferência do menu).
+function StreamerLobbyToggle() {
+  const sp = useStreamerPrefs();
+  return (
+    <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', marginBottom: 10, borderRadius: 10, border: '1px solid var(--line)', background: 'var(--surface)', cursor: 'pointer', fontSize: 13 }}>
+      <input type="checkbox" checked={sp.enabled} onChange={e => setStreamerPrefs({ enabled: e.target.checked })} style={{ width: 18, height: 18 }} />
+      <span><b>Modo Streamer</b> <span style={{ color: 'var(--muted)' }}>· link e QR da sala fixos na tela, pra live</span></span>
+    </label>
+  );
+}
+
 function MultiLobby({ gameMode, onSetGameMode, myTeamName, myTeamColor, myTeamLogo, joinInput, onJoinInput, onCreateRoom, onJoinRoom, onBrowseRooms, connecting, error, onBack, onLinkChallenge, onQuickMatch, quickSearching, initialQuickMode = 'duelo' }) {
   const [quickMode, setQuickMode] = useState(initialQuickMode);
   const mc = teamInk(myTeamColor || '#C29A45');
@@ -9636,6 +9663,8 @@ function MultiLobby({ gameMode, onSetGameMode, myTeamName, myTeamColor, myTeamLo
           ))}
         </div>
       </div>
+
+      <StreamerLobbyToggle />
 
       <button
         style={{ ...styles.btnPrimary, width: '100%', background: mc, color: '#fff', marginBottom: 12, opacity: connecting ? 0.7 : 1 }}

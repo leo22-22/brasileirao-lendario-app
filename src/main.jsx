@@ -4,6 +4,7 @@ import { TEAMS } from './data/teams.js'
 import { INFO_ROUTES } from './data/info-content.js'
 import './styles/tokens.css'
 import './ui/ui.css'
+import { applyToDocument } from './streamer/prefs.js'
 
 // Code splitting real: rotas de conteúdo (índice de times, time individual,
 // institucionais) baixam um bundle PRÓPRIO e pequeno (src/content/), sem
@@ -18,6 +19,11 @@ import './ui/ui.css'
 // import() ser assíncrono; a pessoa já está vendo a página completa antes
 // do JS decidir qual bundle interativo carregar.
 const pathname = window.location.pathname
+applyToDocument()
+// Link curto de live: /s/ABC123. Por enquanto leva direto pra entrar na sala
+// (a tela de votação do celular usa esse mesmo endereço).
+const shortJoin = /^\/s\/([A-Za-z0-9]{6})\/?$/.exec(pathname)
+if (shortJoin) window.location.replace(`/?join=${shortJoin[1].toUpperCase()}`)
 const isKnownTeamPage = pathname.startsWith('/times/') && TEAMS.some(t => t.id === pathname.slice('/times/'.length))
 // Páginas cujo texto existe SÓ no HTML pré-renderizado (artigos, 404 e o
 // conteúdo editorial das páginas de elenco): o servidor marca o tipo em
@@ -43,7 +49,9 @@ const mount = (Component) => {
   )
 }
 
-if (isContentRoute) {
+if (shortJoin) {
+  // redirecionando — não monta nada
+} else if (isContentRoute) {
   import('./content/ContentApp.jsx').then(m => mount(m.default))
 } else {
   import('./App.jsx').then(m => mount(m.default))

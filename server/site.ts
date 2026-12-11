@@ -11,6 +11,7 @@ import express from 'express';
 // 404 + página própria). Antes caía no index.html com status 200 ("soft
 // 404"), que o Google trata como página vazia/de baixo valor.
 export const SPA_ROUTES = new Set(['/', '/ranking']);
+export const LIVE_ROUTE = /^\/(s|overlay)(\/[A-Za-z0-9]{1,12})?$/;
 
 export function mountSite(app: express.Express, distPath: string) {
   // `index: false`: sem isso o express.static respondia `/` com o
@@ -28,6 +29,12 @@ export function mountSite(app: express.Express, distPath: string) {
       return res.sendFile(prerenderedFile);
     }
     if (SPA_ROUTES.has(cleanPath)) {
+      return res.sendFile(path.join(distPath, 'index.html'));
+    }
+    // Live: /s/CODIGO (celular do espectador) e /overlay/CODIGO (OBS). Telas
+    // de uso, sem conteúdo pra busca: o app trata, e nunca entram no índice.
+    if (LIVE_ROUTE.test(cleanPath)) {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
       return res.sendFile(path.join(distPath, 'index.html'));
     }
     const notFound = path.join(prerenderDir, '404.html');
