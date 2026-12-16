@@ -6,6 +6,32 @@ import { requireAuth } from '../auth.js';
 
 const router = Router();
 
+// Escudo enviado pelo jogador (upload) fica no banco como data: URL de alguns
+// KB. Repetir isso em toda linha do ranking pesaria demais, então a lista
+// devolve um endereço curto (/api/leaderboard/logo/:id?v=hash) e o navegador
+// baixa cada escudo uma vez (cache longo; o ?v= muda quando o escudo muda).
+// Antes a lista devolvia NULL no lugar — escudo próprio nunca aparecia.
+const LOGO_SQL = "IF(u.team_logo LIKE 'data:%', CONCAT('/api/leaderboard/logo/', u.id, '?v=', LEFT(MD5(u.team_logo), 12)), u.team_logo)";
+const LOGO_DATA_RE = /^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/;
+
+router.get('/logo/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(404).end();
+  try {
+    const [rows] = await pool.query<RowDataPacket[]>('SELECT team_logo FROM users WHERE id = ? LIMIT 1', [id]);
+    const m = LOGO_DATA_RE.exec(String(rows[0]?.team_logo || ''));
+    // Só imagem raster (SVG pode carregar script se aberto direto).
+    if (!m) return res.status(404).end();
+    res.setHeader('Content-Type', m[1]);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.send(Buffer.from(m[2], 'base64'));
+  } catch (err) {
+    console.error('[leaderboard/logo]', err);
+    res.status(500).end();
+  }
+});
+
 // Janela de cada período, em dias — "geral" não usa isso (é o
 // `ranking_points` vitalício da própria conta, já pronto). Os outros somam
 // `ranking_events` (um registro por temporada, com os pontos daquela hora)
@@ -54,12 +80,11 @@ router.get('/', async (req, res) => {
       // `limit`/`offset` já validados/limitados acima — interpolados direto na
       // query (não como placeholder) porque o protocolo de prepared statement
       // do MySQL não aceita parâmetro nas cláusulas LIMIT/OFFSET de forma confiável.
-      // team_logo entra como URL curta (emblema oficial) ou NULL -- nunca como
-      // data: URL de vários KB (emblema customizado/upload), que inviabilizaria
-      // repetir em toda linha de uma lista paginada.
+      // team_logo entra sempre como URL curta: o emblema oficial, ou o
+      // endereço do escudo enviado (ver LOGO_SQL) — nunca a data: URL inteira.
       const [geralRows] = await pool.query<RowDataPacket[]>(
         `SELECT u.username, u.team_uf, u.titles_brasileirao, u.titles_copa, u.seasons_played, u.best_position, u.ranking_points,
-                IF(u.team_logo LIKE 'data:%', NULL, u.team_logo) AS team_logo
+                ${LOGO_SQL} AS team_logo
          FROM users u
          ${whereClause}
          ORDER BY u.ranking_points DESC, u.titles_brasileirao DESC, u.titles_copa DESC
@@ -77,7 +102,7 @@ router.get('/', async (req, res) => {
       const periodParams = [days, ...params];
       const [periodRows] = await pool.query<RowDataPacket[]>(
         `SELECT u.username, u.team_uf, u.titles_brasileirao, u.titles_copa, u.seasons_played, u.best_position,
-                IF(u.team_logo LIKE 'data:%', NULL, u.team_logo) AS team_logo,
+                ${LOGO_SQL} AS team_logo,
                 SUM(re.points) AS ranking_points
          FROM users u
          JOIN ranking_events re ON re.user_id = u.id AND re.created_at >= NOW() - INTERVAL ? DAY
@@ -199,7 +224,7 @@ router.get('/online', async (req, res) => {
       : 'u.multiplayer_wins DESC, u.mp_games DESC, u.id ASC';
     const where = mode === 'duelo' ? '(u.mp_duel_wins + u.mp_duel_draws + u.mp_duel_losses) > 0' : 'u.multiplayer_wins > 0';
     const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT u.username, IF(u.team_logo LIKE 'data:%', NULL, u.team_logo) AS team_logo, u.team_name,
+      `SELECT u.username, ${LOGO_SQL} AS team_logo, u.team_name,
               u.mp_duel_wins, u.mp_duel_draws, u.mp_duel_losses, u.multiplayer_wins, u.mp_games
        FROM users u WHERE ${where} ORDER BY ${order} LIMIT 50`,
     );
@@ -222,7 +247,7 @@ router.get('/supercopa', async (req, res) => {
     const date = typeof req.query.date === 'string' ? req.query.date.slice(0, 10) : '';
     if (!/^\d{4}-\d{1,2}-\d{1,2}$/.test(date)) return res.status(400).json({ error: 'Data inválida.' });
     const [rows] = await pool.query<RowDataPacket[]>(
-      `SELECT u.username, IF(u.team_logo LIKE 'data:%', NULL, u.team_logo) AS team_logo, u.team_name, u.daily_streak,
+      `SELECT u.username, ${LOGO_SQL} AS team_logo, u.team_name, u.daily_streak,
               d.result, d.goals_for, d.goals_against, d.is_boss
        FROM daily_challenge_results d
        JOIN users u ON u.id = d.user_id

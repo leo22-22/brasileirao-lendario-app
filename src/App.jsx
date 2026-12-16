@@ -3144,6 +3144,34 @@ export default function App() {
   // Liga
   const [leagueTeams, setLeagueTeams] = useState(_sv?.leagueTeams ?? []);
   const [leagueTable, setLeagueTable] = useState(_sv?.leagueTable ?? []);
+  // Escudo PRÓPRIO (upload) do meu time: tabela, chaveamento, card da
+  // partida e afins desenham o escudo de cada linha por `clubLogo` (ou por
+  // CLUB_LOGOS[club]). Escudo oficial funcionava porque `club` sai dele;
+  // escudo enviado não tem clube, então o meu time aparecia só com as
+  // iniciais. Isto mantém `logo`/`clubLogo` do meu time iguais ao escudo
+  // atual — vale pra save antigo (criado sem clubLogo) e pra troca de escudo
+  // no meio da temporada. Brasileirão Atual fica de fora: lá o escudo é o do
+  // clube real escolhido.
+  useEffect(() => {
+    if (isSerieAtual) return;
+    const want = myTeamLogo || null;
+    setLeagueTeams(prev => {
+      const i = prev.findIndex(t => t.id === MY_TEAM_ID);
+      if (i < 0) return prev;
+      const t = prev[i];
+      if ((t.logo || null) === want && (t.clubLogo || null) === want) return prev;
+      const next = prev.slice();
+      next[i] = { ...t, logo: want, clubLogo: want, club: clubFromLogo(want) };
+      return next;
+    });
+    setLeagueTable(prev => {
+      const i = prev.findIndex(r => r.id === MY_TEAM_ID);
+      if (i < 0 || (prev[i].clubLogo || null) === want) return prev;
+      const next = prev.slice();
+      next[i] = { ...prev[i], clubLogo: want };
+      return next;
+    });
+  }, [myTeamLogo, isSerieAtual, leagueTeams.length, leagueTable.length]);
   const [fixtures, setFixtures] = useState(_sv?.fixtures ?? []);
   // Datas de cada rodada — derivadas (função pura), nunca salvas. Só faz
   // sentido no Brasileirão (a Copa é mata-mata, sem calendário de pontos
@@ -3746,7 +3774,7 @@ export default function App() {
       : pitch;
     const userOvr = teamStrength(pitchWithCaptain);
     const userPlayers = partitionStartersFirst(Object.values(pitchWithCaptain));
-    const myTeamObj = { id: MY_TEAM_ID, label: myTeamName || 'Meu Time', badge: myTeamBadge, color: myTeamColor, logo: myTeamLogo, club: clubFromLogo(myTeamLogo), ovr: userOvr, players: userPlayers };
+    const myTeamObj = { id: MY_TEAM_ID, label: myTeamName || 'Meu Time', badge: myTeamBadge, color: myTeamColor, logo: myTeamLogo, clubLogo: myTeamLogo || null, club: clubFromLogo(myTeamLogo), ovr: userOvr, players: userPlayers };
     const opp = dailyOpponent;
     // Time LENDÁRIO de verdade: escala sempre na dificuldade mais alta, não
     // na que a pessoa tem configurada pra carreira normal — é o que faz da
@@ -3846,7 +3874,7 @@ export default function App() {
     const withCap = (pt, cap) => (cap && pt[cap] ? { ...pt, [cap]: { ...pt[cap], ovr: pt[cap].ovr + 2, isCaptain: true } } : pt);
     const myPitch = withCap(pitch, captainSlot);
     const oppPitch = withCap(opp.pitch, opp.captainSlot);
-    const myTeamObj = { id: MY_TEAM_ID, label: myTeamName || 'Meu Time', badge: myTeamBadge, color: myTeamColor, logo: myTeamLogo, club: clubFromLogo(myTeamLogo), ovr: teamStrength(myPitch), players: partitionStartersFirst(Object.values(myPitch)) };
+    const myTeamObj = { id: MY_TEAM_ID, label: myTeamName || 'Meu Time', badge: myTeamBadge, color: myTeamColor, logo: myTeamLogo, clubLogo: myTeamLogo || null, club: clubFromLogo(myTeamLogo), ovr: teamStrength(myPitch), players: partitionStartersFirst(Object.values(myPitch)) };
     const oppPlayers = partitionStartersFirst(Object.values(oppPitch));
     const oppTeamObj = { id: 'link_opp', label: opp.name || 'Time do amigo', color: opp.color || '#555555', clubLogo: null, ovr: teamStrength(oppPitch), players: oppPlayers };
     setLeagueTeams([myTeamObj, oppTeamObj]);
@@ -4718,7 +4746,7 @@ export default function App() {
     // club/year/nat de cada jogador são usados no hino, no áudio de gol e no elenco.
     const opps = buildSeasonOpponents(neededAI);
 
-    const myTeamObj = { id: MY_TEAM_ID, label: myTeamName || 'Meu Time', badge: myTeamBadge, color: myTeamColor, logo: myTeamLogo, club: clubFromLogo(myTeamLogo), ovr: userOvr, players: userPlayers };
+    const myTeamObj = { id: MY_TEAM_ID, label: myTeamName || 'Meu Time', badge: myTeamBadge, color: myTeamColor, logo: myTeamLogo, clubLogo: myTeamLogo || null, club: clubFromLogo(myTeamLogo), ovr: userOvr, players: userPlayers };
     const allTeams = [myTeamObj, ...opps];
 
     setLeagueTeams(allTeams);
@@ -6526,7 +6554,7 @@ export default function App() {
     const neededAI = (gameMode === 'brasileirao' || gameMode === 'serieab') ? 19 : 31;
     const opps = buildSeasonOpponents(neededAI);
 
-    const myTeamObj = { id: MY_TEAM_ID, label: myTeamName || 'Meu Time', badge: myTeamBadge, color: myTeamColor, logo: myTeamLogo, club: clubFromLogo(myTeamLogo), ovr: userOvr, players: userPlayers };
+    const myTeamObj = { id: MY_TEAM_ID, label: myTeamName || 'Meu Time', badge: myTeamBadge, color: myTeamColor, logo: myTeamLogo, clubLogo: myTeamLogo || null, club: clubFromLogo(myTeamLogo), ovr: userOvr, players: userPlayers };
     const allTeams = [myTeamObj, ...opps];
     setLeagueTeams(allTeams);
 
