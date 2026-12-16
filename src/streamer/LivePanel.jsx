@@ -11,6 +11,12 @@ import { PollView } from './PollView.jsx';
 import { notifyLiveSession } from './scorePublisher.js';
 
 const DURATIONS = [15, 30, 60];
+const MAX_OPTS = 6;
+// Última seleção de cada enquete com lista (ex.: formações), pra não ter que
+// marcar tudo de novo a cada live.
+const PICKS_KEY = 'brl_streamer_picks';
+function loadPicks() { try { return JSON.parse(localStorage.getItem(PICKS_KEY)) || {}; } catch { return {}; } }
+function savePicks(p) { try { localStorage.setItem(PICKS_KEY, JSON.stringify(p)); } catch { /* sem storage */ } }
 
 function copyText(text, setFlag) {
   try {
@@ -48,6 +54,8 @@ export function LivePanel({ live, presets = [], joinCode = null }) {
   const [min, setMin] = useState(() => typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px)').matches);
   const recreating = useRef(false);
   const [overlayCopied, setOverlayCopied] = useState(false);
+  const [picking, setPicking] = useState(null); // kind da enquete com lista aberta
+  const [picks, setPicks] = useState(loadPicks);
 
   // Servidor reiniciou (ou a sessão expirou): recria com o MESMO código, pra
   // o link que já está na tela/no chat continuar valendo. A enquete que
@@ -111,7 +119,19 @@ export function LivePanel({ live, presets = [], joinCode = null }) {
     setActing(false);
     refresh();
   };
-  const openPoll = (p) => act(() => liveApi.openPoll(session.code, session.token, { kind: p.kind, question: p.question, options: p.options, seconds }));
+  const openPoll = (p, options = p.options) => act(() => liveApi.openPoll(session.code, session.token, { kind: p.kind, question: p.question, options, seconds }));
+  const pickedFor = (p) => {
+    const ids = new Set(p.choices.map(c => c.id));
+    const saved = (picks[p.kind] || []).filter(id => ids.has(id));
+    return saved.length >= 2 ? saved : (p.defaultPicked || []);
+  };
+  const togglePick = (p, id) => {
+    const cur = pickedFor(p);
+    const next = cur.includes(id) ? cur.filter(x => x !== id) : cur.length >= MAX_OPTS ? cur : [...cur, id];
+    const all = { ...picks, [p.kind]: next };
+    setPicks(all); savePicks(all);
+  };
+  const pickingPreset = picking && presets.find(p => p.kind === picking && p.choices);
 
   if (min) {
     return (
@@ -151,14 +171,34 @@ export function LivePanel({ live, presets = [], joinCode = null }) {
               <button key={s} type="button" aria-pressed={seconds === s} className={seconds === s ? 'on' : ''} onClick={() => setSeconds(s)}>{s}s</button>
             ))}
           </div>
+          {pickingPreset ? (() => {
+            const sel = pickedFor(pickingPreset);
+            const byId = Object.fromEntries(pickingPreset.choices.map(c => [c.id, c]));
+            return (
+              <div className="st-pick">
+                <div className="st-panel-p">Marque de 2 a {MAX_OPTS} opções ({sel.length} marcadas)</div>
+                <div className="st-pick-grid">
+                  {pickingPreset.choices.map(c => {
+                    const on = sel.includes(c.id);
+                    return <button key={c.id} type="button" aria-pressed={on} className={on ? 'on' : ''} disabled={!on && sel.length >= MAX_OPTS} onClick={() => togglePick(pickingPreset, c.id)}>{c.label}{c.sub && <small>{c.sub}</small>}</button>;
+                  })}
+                </div>
+                <div className="st-panel-actions">
+                  <button type="button" className="st-pbtn" onClick={() => setPicking(null)}>Voltar</button>
+                  <button type="button" className="st-pbtn st-pbtn-gold" disabled={acting || sel.length < 2} onClick={() => { setPicking(null); openPoll(pickingPreset, sel.filter(id => byId[id]).map(id => ({ label: byId[id].label, ...(byId[id].sub ? { sub: byId[id].sub } : {}) }))); }}>Abrir votação</button>
+                </div>
+              </div>
+            );
+          })() : (
           <div className="st-presets">
             {presets.map(p => (
-              <button key={p.kind} type="button" className="st-pbtn" disabled={acting || !p.options || p.options.length < 2} title={p.hint || ''} onClick={() => openPoll(p)}>
+              <button key={p.kind} type="button" className="st-pbtn" disabled={acting || ((p.choices || p.options || []).length < 2)} title={p.hint || ''} onClick={() => (p.choices?.length >= 2 ? setPicking(p.kind) : openPoll(p))}>
                 {p.label}
-                {(!p.options || p.options.length < 2) && p.hint && <small>{p.hint}</small>}
+                {(p.choices || p.options || []).length < 2 && p.hint && <small>{p.hint}</small>}
               </button>
             ))}
           </div>
+          )}
         </>
       )}
       {error && <div className="st-panel-err" role="status">{error}</div>}

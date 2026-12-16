@@ -4672,19 +4672,26 @@ export default function App() {
       if (phase !== 'draft' || !rolledTeam || isRolling) return null;
       const fits = rolledTeam.players.filter(p => eligibleSlotsForPlayer(p).length > 0);
       const starters = fits.filter(p => eligibleSlotsForPlayer(p).some(s => !s.isBench));
+      // Todos os que cabem viram escolha; os 3 melhores titulares vêm
+      // marcados. O id leva o time pra seleção salva não valer no próximo.
       const pool = (starters.length >= 2 ? starters : fits).slice().sort((a, b) => b.ovr - a.ovr).slice(0, 3);
-      return pool.map(p => ({ label: p.name, sub: fmtPos(p) }));
+      const choices = fits.slice().sort((a, b) => b.ovr - a.ovr).map(p => ({ id: `${rolledTeam.id}:${p.name}`, label: p.name, sub: fmtPos(p) }));
+      return { options: pool.map(p => ({ label: p.name, sub: fmtPos(p) })), choices, defaultPicked: pool.map(p => `${rolledTeam.id}:${p.name}`) };
     })();
     const starters = pitchSlots.filter(s => !s.isBench && pitch[s.key]).map(s => pitch[s.key]);
-    const captainOpts = starters.length >= 2
-      ? starters.slice().sort((a, b) => b.ovr - a.ovr).slice(0, 4).map(p => ({ label: p.name, sub: fmtPos(p) }))
-      : null;
-    const formationOpts = ['4-3-3-ofensivo', '4-4-2-linha', '3-5-2-equilibrio', '4-2-3-1-classico']
-      .filter(k => FORMATIONS[k]).map(k => ({ label: FORMATIONS[k].label }));
+    const captainSorted = starters.slice().sort((a, b) => b.ovr - a.ovr);
+    const captainOpts = starters.length >= 2 ? captainSorted.slice(0, 4).map(p => ({ label: p.name, sub: fmtPos(p) })) : null;
+    const captainChoices = starters.length >= 2 ? captainSorted.map(p => ({ id: p.name, label: p.name, sub: fmtPos(p) })) : null;
+    // Formação: o streamer marca quais entram (2 a 6) entre todas as do
+    // jogo; a que ele está usando já vem marcada, mais as mais comuns.
+    const formationChoices = Object.keys(FORMATIONS).map(k => ({ id: k, label: FORMATIONS[k].label }));
+    const formationDefault = [...new Set([formationKey, '4-3-3-ofensivo', '4-4-2-linha', '4-2-3-1-classico', '3-5-2-equilibrio'])]
+      .filter(k => k && FORMATIONS[k]).slice(0, 4);
+    const formationOpts = formationDefault.map(k => ({ label: FORMATIONS[k].label }));
     return [
-      { kind: 'draft', label: 'Qual jogador do draft?', question: `Quem eu pego do ${parseTeamLabel(rolledTeam?.label || '').baseName || 'time sorteado'}?`, options: draftOpts, hint: 'Durante o draft, com um time sorteado' },
-      { kind: 'formation', label: 'Qual formação?', question: 'Qual formação eu uso?', options: formationOpts },
-      { kind: 'captain', label: 'Quem é o capitão?', question: 'Quem vai ser o capitão?', options: captainOpts, hint: 'Depois de escalar os titulares' },
+      { kind: 'draft', label: 'Qual jogador do draft?', question: `Quem eu pego do ${parseTeamLabel(rolledTeam?.label || '').baseName || 'time sorteado'}?`, options: draftOpts?.options || null, choices: draftOpts?.choices, defaultPicked: draftOpts?.defaultPicked, hint: 'Durante o draft, com um time sorteado' },
+      { kind: 'formation', label: 'Qual formação?', question: 'Qual formação eu uso?', options: formationOpts, choices: formationChoices, defaultPicked: formationDefault },
+      { kind: 'captain', label: 'Quem é o capitão?', question: 'Quem vai ser o capitão?', options: captainOpts, choices: captainChoices, defaultPicked: captainOpts?.map(o => o.label), hint: 'Depois de escalar os titulares' },
     ];
   })();
 

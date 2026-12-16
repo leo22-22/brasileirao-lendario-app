@@ -128,3 +128,11 @@ html[data-streamer-private] .st-hide-private { display: none !important; }
 .st-row input[type="checkbox"] { width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0; }
 .st-row small { color: var(--muted); font-size: 13px; }
 .st-row-col { flex-direction: column; cursor: default; }
+
+/* Lista de escolha (ex.: formações da enquete) */
+.st-pick { display: flex; flex-direction: column; gap: 8px; }
+.st-pick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; max-height: 220px; overflow-y: auto; }
+.st-pick-grid button { padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.3); background: transparent; color: #FBF9F4; font: 600 12px var(--font-sans, inherit); text-align: left; cursor: pointer; }
+.st-pick-grid button.on { background: #E3C98A; border-color: #E3C98A; color: #0F1F17; }
+.st-pick-grid button:disabled { opacity: 0.4; cursor: default; }
+.st-pick-grid button small { display: block; font: 500 10.5px var(--font-mono, monospace); opacity: 0.75; margin-top: 1px; }
