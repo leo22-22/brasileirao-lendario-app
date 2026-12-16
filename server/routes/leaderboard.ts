@@ -83,7 +83,7 @@ router.get('/', async (req, res) => {
       // team_logo entra sempre como URL curta: o emblema oficial, ou o
       // endereço do escudo enviado (ver LOGO_SQL) — nunca a data: URL inteira.
       const [geralRows] = await pool.query<RowDataPacket[]>(
-        `SELECT u.username, u.team_uf, u.titles_brasileirao, u.titles_copa, u.seasons_played, u.best_position, u.ranking_points,
+        `SELECT u.username, u.team_name, u.team_uf, u.titles_brasileirao, u.titles_copa, u.seasons_played, u.best_position, u.ranking_points,
                 ${LOGO_SQL} AS team_logo
          FROM users u
          ${whereClause}
@@ -101,7 +101,7 @@ router.get('/', async (req, res) => {
       const days = PERIOD_DAYS[period];
       const periodParams = [days, ...params];
       const [periodRows] = await pool.query<RowDataPacket[]>(
-        `SELECT u.username, u.team_uf, u.titles_brasileirao, u.titles_copa, u.seasons_played, u.best_position,
+        `SELECT u.username, u.team_name, u.team_uf, u.titles_brasileirao, u.titles_copa, u.seasons_played, u.best_position,
                 ${LOGO_SQL} AS team_logo,
                 SUM(re.points) AS ranking_points
          FROM users u

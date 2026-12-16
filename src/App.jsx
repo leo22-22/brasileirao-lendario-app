@@ -11811,7 +11811,7 @@ function OnlineRanking({ myUsername, mc }) {
               <div key={r.username} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 8px', borderBottom: '1px solid var(--line)', borderRadius: 8, background: r.username === myUsername ? hexToRgba(mc, 0.1) : 'transparent' }}>
                 <span style={{ width: 26, textAlign: 'right', fontFamily: 'var(--font-mono)', fontWeight: 700, color: r.position <= 3 ? 'var(--gold-ink)' : 'var(--muted)' }}>{r.position}</span>
                 {r.teamLogo ? <img src={r.teamLogo} alt="" style={{ width: 24, height: 24, objectFit: 'contain' }} /> : <span style={{ width: 24 }} />}
-                <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><b>{r.username}</b>{r.teamName ? <span style={{ color: 'var(--muted)', fontSize: 12 }}> · {r.teamName}</span> : null}</span>
+                <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><b>{r.teamName || r.username}</b></span>
                 {mode === 'duelo'
                   ? <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13 }}><b>{r.wins}V</b> {r.draws}E {r.losses}D</span>
                   : <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13 }}><b>{r.titles}</b> título{r.titles === 1 ? '' : 's'}</span>}
@@ -12072,7 +12072,7 @@ function RankingPage({ onBack, myUsername, myTeamColor }) {
                     ? <img src={r.team_logo} alt="" style={{ width: 22, height: 22, borderRadius: 5, objectFit: 'contain', background: 'var(--surface)', flexShrink: 0 }} onError={e => { e.currentTarget.style.display = 'none'; }} />
                     : <span style={{ width: 22, height: 22, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)' }}><Icon name="ball" size={13} /></span>
                   }
-                  <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 13 }}>{r.username}</span>
+                  <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 13 }}>{r.team_name || r.username}</span>
                   {r.team_uf && !uf && <span style={{ fontSize: 10, color: 'var(--muted)', fontFamily: 'var(--font-mono)' }}>{r.team_uf}</span>}
                   <span style={{ fontSize: 11, color: 'var(--muted)', display: 'inline-flex', alignItems: 'center', gap: 2 }}><Icon name="trophy" size={11} />{r.titles_brasileirao + r.titles_copa}</span>
                   <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 13 }}>{r.ranking_points} pts</span>
@@ -14163,7 +14163,7 @@ function SupercopaDayRanking({ dateKey, myUsername, refreshKey }) {
             <li key={r.username} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 16px', borderTop: '1px solid var(--line)', background: me ? 'var(--gold-tint)' : undefined }}>
               <span style={{ width: 22, textAlign: 'right', fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--muted)' }}>{r.position}</span>
               <span style={{ flex: 1, minWidth: 0, fontWeight: me ? 700 : 500, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {r.username}{me ? ' (você)' : ''}
+                {r.teamName || r.username}{me ? ' (você)' : ''}
                 {r.streak > 1 && <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--gold-ink)', fontFamily: 'var(--font-mono)' }}>{r.streak} dias</span>}
               </span>
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13 }}>{r.goalsFor} × {r.goalsAgainst}</span>
