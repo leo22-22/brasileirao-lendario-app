@@ -33,6 +33,8 @@ import { SquadReadyScreen } from './game/SquadReadyScreen.jsx';
 import { LeagueHeader } from './game/league/LeagueHeader.jsx';
 import { AppHeader, HeaderMenu } from './ui/AppHeader.jsx';
 import { getStreamerPrefs, useStreamerPrefs, setStreamerPrefs } from './streamer/prefs.js';
+import { AdBanner, AdBreak } from './ads/AdComponents.jsx';
+import { adsAllowed, loadPushFormat, rewardAvailable, openRewardLink } from './ads/thirdPartyAds.js';
 import { StreamerDock, StreamerSettingsModal } from './streamer/StreamerUI.jsx';
 import { ClubCrest } from './components/football/ClubCrest.jsx';
 import { PitchSurface } from './components/football/Pitch.jsx';
@@ -4096,6 +4098,20 @@ export default function App() {
   // campeonato em andamento em vez de começar outro. Uma vez por temporada.
   const MID_WINDOW_FROM = 19; // rodadas já jogadas (fim do 1º turno)
   const MID_WINDOW_UNTIL = 24; // fecha antes da rodada 25
+  // Anúncios de terceiros (src/ads): desligados até configurar adConfig.js.
+  // Nunca em sala/partida online nem no Modo Streamer; o script global
+  // (Social Bar / In-Page Push) só é carregado numa tela de pausa (início
+  // ou fim de campeonato), nunca no meio do draft ou de uma partida.
+  const adsOn = adsAllowed({ inMultiplayer: !!multiPhase || !!roomSnap, streamer: streamerPrefs.enabled });
+  useEffect(() => {
+    if (adsOn && (phase === 'intro' || phase === 'results')) loadPushFormat();
+  }, [adsOn, phase]);
+  const [showAdBreak, setShowAdBreak] = useState(false);
+  // Pulo extra no draft por anúncio: só no modo solo comum (Desafio do Dia,
+  // desafio por link e Brasileirão Atual valem pro ranking/comparação).
+  const rewardSkip = adsOn && !isDailyChallenge && !isLinkChallenge && !linkCreate && !isSerieAtual && rewardAvailable()
+    ? () => { if (openRewardLink()) setSkipsLeft(s => s + 1); }
+    : undefined;
   const midWindowAvailable = phase === 'playing' && !multiPhase && !roomSnap && !isDailyChallenge && !isSerieAtual
     && (gameMode === 'brasileirao' || gameMode === 'serieab') && fixtures.length >= 38
     && currentRound >= MID_WINDOW_FROM && currentRound < MID_WINDOW_UNTIL
@@ -7755,6 +7771,7 @@ export default function App() {
             // clicar o titular já escalado e reposicionar — mesma ação que
             // já existe pra qualquer escalação.
             onSkipTeam={isSerieAtual ? undefined : skipTeam}
+            onRewardSkip={rewardSkip}
             mustSkip={isSerieAtual ? false : rolledTeamHasNoFit}
             myTeamColor={myTeamColor}
             captainSlot={captainSlot}
@@ -7918,9 +7935,11 @@ export default function App() {
           {activeMission && isSerieAtual && (
             <AtualMissionResultPanel mission={activeMission} outcome={missionOutcome} leagueTable={leagueTable} myTeamId={myTeamId} currentUser={currentUser} onOpenAccount={() => openAccountModal('signup')} />
           )}
-          <Results leagueTable={isDuel ? (() => { const o = duelOutcome(leagueTable, leagueTeams, roomSnap?.seed); return o ? [...leagueTable].sort((x, y) => (x.id === o.winnerId ? -1 : y.id === o.winnerId ? 1 : 0)) : leagueTable; })() : leagueTable} competitionName={livreTournament && livreTeamIds?.length ? livreTournament.name : null} eyebrowOverride={isDuel ? 'Fim do duelo 1x1' : livreTournament?.name ? `Fim · ${livreTournament.name}` : null} myTeamId={myTeamId} myTeamColor={myTeamColor} myTeamBadge={myTeamBadge} myTeamLogo={myTeamLogo} gameMode={gameMode} cupWinnerId={cupWinnerId} eliminationRoundName={eliminationRoundName} leagueTeams={leagueTeams} onRestart={roomSnap ? leaveMultiplayer : restart} isLeader={isLeader} onRematch={roomSnap ? multiLeaderRematch : undefined} scorers={scorers} assisters={assisters} cleanSheets={cleanSheets} seasonRatings={seasonRatings} cardCounts={cardCounts} redCards={redCards} seasonAwards={seasonAwards} onNewSeason={roomSnap || activeMission ? undefined : newSeason} onOpenTransferMarket={roomSnap || activeMission ? undefined : openTransferMarket} matchHistory={matchHistory} onViewTeam={setViewingTeam} currentUser={currentUser} onOpenAccount={() => openAccountModal('signup')} myDivision={myDivision} divisionMove={divisionMove} promotionTie={promotionTie} otherDivision={otherDivision} cupRounds={cupRounds} statsFromRound={activeMission && isSerieAtual ? activeMission.startRound : null} dynasty={roomSnap || isSerieAtual ? null : dynastyLog} seasonYear={seasonYear} />
+          <Results leagueTable={isDuel ? (() => { const o = duelOutcome(leagueTable, leagueTeams, roomSnap?.seed); return o ? [...leagueTable].sort((x, y) => (x.id === o.winnerId ? -1 : y.id === o.winnerId ? 1 : 0)) : leagueTable; })() : leagueTable} competitionName={livreTournament && livreTeamIds?.length ? livreTournament.name : null} eyebrowOverride={isDuel ? 'Fim do duelo 1x1' : livreTournament?.name ? `Fim · ${livreTournament.name}` : null} myTeamId={myTeamId} myTeamColor={myTeamColor} myTeamBadge={myTeamBadge} myTeamLogo={myTeamLogo} gameMode={gameMode} cupWinnerId={cupWinnerId} eliminationRoundName={eliminationRoundName} leagueTeams={leagueTeams} onRestart={roomSnap ? leaveMultiplayer : restart} isLeader={isLeader} onRematch={roomSnap ? multiLeaderRematch : undefined} scorers={scorers} assisters={assisters} cleanSheets={cleanSheets} seasonRatings={seasonRatings} cardCounts={cardCounts} redCards={redCards} seasonAwards={seasonAwards} onNewSeason={roomSnap || activeMission ? undefined : (adsOn ? () => setShowAdBreak(true) : newSeason)} onOpenTransferMarket={roomSnap || activeMission ? undefined : openTransferMarket} matchHistory={matchHistory} onViewTeam={setViewingTeam} currentUser={currentUser} onOpenAccount={() => openAccountModal('signup')} myDivision={myDivision} divisionMove={divisionMove} promotionTie={promotionTie} otherDivision={otherDivision} cupRounds={cupRounds} statsFromRound={activeMission && isSerieAtual ? activeMission.startRound : null} dynasty={roomSnap || isSerieAtual ? null : dynastyLog} seasonYear={seasonYear} />
           </>
         )}
+        <AdBanner enabled={adsOn && (phase === 'intro' || phase === 'results')} placement={phase} />
+        {showAdBreak && <AdBreak onDone={() => { setShowAdBreak(false); newSeason(); }} />}
         {incomingChallenge && phase === 'intro' && !multiPhase && (
           <IncomingChallengeModal challenge={incomingChallenge} myTeamColor={myTeamColor} onAccept={acceptIncomingChallenge} onClose={dismissIncomingChallenge} />
         )}
@@ -10865,7 +10884,7 @@ export function getZoneInfo(pos, total) {
 // Barra do topo do draft (redesenho de 2026-11-13, jogo-draft-mockup):
 // voltar ao esquema, passo/formação, progresso por vaga (titulares |
 // banco) e os pulos restantes com o botão de sortear outro time.
-function DraftTopBar({ formationLabel, pitch, pitchSlots, skipsLeft, onSkip, onBack, mustSkip = false, round, modeLabel }) {
+function DraftTopBar({ formationLabel, pitch, pitchSlots, skipsLeft, onSkip, onRewardSkip, onBack, mustSkip = false, round, modeLabel }) {
   const field = pitchSlots.filter(s => !s.isBench);
   const bench = pitchSlots.filter(s => s.isBench);
   const fieldFilled = field.filter(s => pitch[s.key]).length;
@@ -10902,6 +10921,13 @@ function DraftTopBar({ formationLabel, pitch, pitchSlots, skipsLeft, onSkip, onB
           <button type="button" className="ng-skip-b" onClick={onSkip} disabled={!canSkip} title={!canSkip ? 'Sem pulos restantes' : mustSkip && skipsLeft <= 0 ? 'Pulo livre: nenhum jogador cabe' : 'Pular este time'}>
             <Icon name="forward" size={15} />Sortear outro
           </button>
+          {/* Pulo extra por anúncio (src/ads): só aparece com os pulos zerados
+              e o Direct Link configurado; abre em aba nova. */}
+          {onRewardSkip && skipsLeft <= 0 && !mustSkip && (
+            <button type="button" className="ng-skip-b" onClick={onRewardSkip} title="Abre um anúncio em outra aba e libera 1 pulo">
+              +1 pulo (anúncio)
+            </button>
+          )}
         </div>
       )}
       {mustSkip && <div className="ng-warn" role="status">Nenhum jogador deste time cabe nas vagas que sobraram. Sorteie outro sem gastar seus pulos.</div>}
@@ -10925,7 +10951,7 @@ const ngOvrClass = (ovr) => (ovr >= 85 ? 'ng-o-hi' : ovr >= 78 ? 'ng-o-md' : 'ng
 // onde cada um cabe, campo + banco no meio e, ao lado, o resumo do elenco e
 // a lista de escolhas. Toda a lógica (clickPlayer/clickPitchSlot/arrastar/
 // pular) continua a mesma do App — aqui só muda a apresentação.
-function Draft({ onBack, rolledTeam, isRolling, rollingPreview, pitch, pitchSlots, formationLabel, skipsLeft, selectedPlayer, repositioningSlot, eligibleSlotsForPlayer, isPlayerBlockedByFormation, onClickPlayer, onClickPitchSlot, onUnplacePlayer, onSkipTeam, mustSkip, myTeamColor, captainSlot, onSlotPointerDown, dragOverKey, log = [] }) {
+function Draft({ onRewardSkip, onBack, rolledTeam, isRolling, rollingPreview, pitch, pitchSlots, formationLabel, skipsLeft, selectedPlayer, repositioningSlot, eligibleSlotsForPlayer, isPlayerBlockedByFormation, onClickPlayer, onClickPitchSlot, onUnplacePlayer, onSkipTeam, mustSkip, myTeamColor, captainSlot, onSlotPointerDown, dragOverKey, log = [] }) {
   const isMobile = useIsMobile();
   const highlightSlots = selectedPlayer ? eligibleSlotsForPlayer(selectedPlayer) : [];
   const [filter, setFilter] = useState('fit');
@@ -10967,7 +10993,7 @@ function Draft({ onBack, rolledTeam, isRolling, rollingPreview, pitch, pitchSlot
   const round = log.length + 1;
   const teamOvr = rolledTeam ? teamStrength(Object.fromEntries([...rolledTeam.players].sort((a, b) => b.ovr - a.ovr).slice(0, 11).map((p, i) => [i, p]))) : null;
 
-  const topBar = <DraftTopBar formationLabel={formationLabel} pitch={pitch} pitchSlots={pitchSlots} skipsLeft={skipsLeft} onSkip={onSkipTeam} onBack={onBack} mustSkip={!isRolling && mustSkip} round={round} />;
+  const topBar = <DraftTopBar formationLabel={formationLabel} pitch={pitch} pitchSlots={pitchSlots} skipsLeft={skipsLeft} onSkip={onSkipTeam} onRewardSkip={onRewardSkip} onBack={onBack} mustSkip={!isRolling && mustSkip} round={round} />;
 
   const pitchCard = (
     <div className="ng-card ng-pitchc">

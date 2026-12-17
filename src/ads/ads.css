@@ -1,0 +1,16 @@
+/* Anúncios de terceiros. A altura é reservada antes do anúncio carregar
+   (min-height) pra não empurrar botões enquanto a pessoa clica (CLS). */
+.brl-ad { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 24px auto 16px; width: 100%; overflow: hidden; }
+.brl-ad-d { min-height: 90px; max-width: 728px; }
+.brl-ad-m { min-height: 50px; max-width: 320px; }
+.brl-ad-label { font: 500 10px var(--font-mono, monospace); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted, #888); }
+.brl-ad-frame { border: 0; display: block; background: transparent; }
+.brl-ad-d .brl-ad-frame { width: 728px; height: 90px; }
+.brl-ad-m .brl-ad-frame { width: 320px; height: 50px; }
+
+.brl-ad-break { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: rgba(10, 20, 15, 0.72); padding: 16px; }
+.brl-ad-break-card { background: var(--surface, #fff); color: var(--ink, #111); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 340px; width: 100%; }
+.brl-ad-break-title { font: 600 13px var(--font-mono, monospace); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted, #666); }
+.brl-ad-break-slot { width: 300px; height: 250px; max-width: 100%; }
+.brl-ad-break-btn { width: 100%; padding: 12px; border-radius: 10px; border: 0; background: var(--ink, #0F1F17); color: var(--surface, #fff); font-weight: 700; cursor: pointer; }
+.brl-ad-break-btn:disabled { opacity: 0.55; cursor: default; }
